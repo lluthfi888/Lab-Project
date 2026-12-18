@@ -1,0 +1,29 @@
+{
+  "name": "inventaris-tkiti",
+  "version": "1.0.0",
+  "description": "Sistem Informasi Inventaris Infrastruktur TI di Kampus menggunakan Node.js, Express.js, EJS, Bootstrap 5, dan MySQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node src/config/initDb.js"
+  },
+  "keywords": [
+    "inventaris",
+    "kampus",
+    "infrastruktur-ti",
+    "express",
+    "ejs",
+    "mysql"
+  ],
+  "author": "Tim Pengembang TI Kampus",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "ejs": "^3.1.10",
+    "mysql2": "^3.11.5"
+  }
+}

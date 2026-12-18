@@ -1,0 +1,325 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold text-success mb-1"><%= mode === 'edit' ? 'Edit Perangkat TI' : 'Tambah Perangkat TI Baru' %></h4>
+    <p class="text-muted mb-0">Kode perangkat dibuat otomatis dengan format <code>FAKULTAS-KATEGORI-NOMOR</code>.</p>
+  </div>
+  <a href="/perangkat" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Kembali
+  </a>
+</div>
+
+<div class="card card-clean">
+  <div class="card-body p-4">
+    <form
+      action="<%= mode === 'edit' ? '/perangkat/' + perangkat.id + '/edit' : '/perangkat/tambah' %>"
+      method="POST"
+      class="row g-3"
+    >
+      <!-- Preview Kode Perangkat Otomatis -->
+      <div class="col-12">
+        <label class="form-label fw-semibold">Kode Perangkat / Aset (Otomatis oleh Sistem)</label>
+        <div id="kodePerangkatPreview" class="code-preview-box">
+          <%= mode === 'edit' ? perangkat.kode_aset : 'Pilih Kategori dan Lokasi Ruangan...' %>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label for="nama_perangkat" class="form-label fw-semibold">Nama Perangkat <span class="text-danger">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          id="nama_perangkat"
+          name="nama_perangkat"
+          placeholder="Contoh: Dell PowerEdge R750 Rack Server"
+          value="<%= perangkat.nama_perangkat %>"
+          required
+        />
+      </div>
+
+      <!-- Kategori Dropdown + Tambah Kategori (Tanpa 'Lainnya') -->
+      <div class="col-12 col-md-6">
+        <label for="kategori_id" class="form-label fw-semibold">Kategori Perangkat <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <select id="kategori_id" name="kategori_id" class="form-select" required>
+            <option value="" data-kode="">-- Pilih Kategori --</option>
+            <% kategoriList.forEach((kat) => { %>
+              <option value="<%= kat.id %>" data-kode="<%= kat.kode %>" <%= String(perangkat.kategori_id) === String(kat.id) ? 'selected' : '' %>>
+                <%= kat.nama %> (<%= kat.kode %>)
+              </option>
+            <% }) %>
+          </select>
+          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalKategori">
+            <i class="bi bi-plus-lg"></i> Tambah Kategori
+          </button>
+        </div>
+      </div>
+
+      <!-- Lokasi Ruangan Dropdown + Tambah Lokasi Ruang -->
+      <div class="col-12 col-md-6">
+        <label for="ruangan_id" class="form-label fw-semibold">Lokasi Ruangan <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <select id="ruangan_id" name="ruangan_id" class="form-select" required>
+            <option value="" data-fakultas="">-- Pilih Lokasi Ruangan --</option>
+            <% ruanganList.forEach((r) => { %>
+              <option
+                value="<%= r.id %>"
+                data-fakultas="<%= r.fakultas_kode %>"
+                <%= String(perangkat.ruangan_id) === String(r.id) ? 'selected' : '' %>
+              >
+                <%= r.kode_ruangan %> - <%= r.nama_ruangan %> (<%= r.fakultas_kode %>)
+              </option>
+            <% }) %>
+          </select>
+          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalRuangan">
+            <i class="bi bi-plus-lg"></i> Tambah Lokasi Ruang
+          </button>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-2">
+        <label for="kondisi" class="form-label fw-semibold">Kondisi <span class="text-danger">*</span></label>
+        <select id="kondisi" name="kondisi" class="form-select" required>
+          <% kondisiList.forEach((kon) => { %>
+            <option value="<%= kon %>" <%= perangkat.kondisi === kon ? 'selected' : '' %>><%= kon %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="kuota" class="form-label fw-semibold">Kuota (Unit) <span class="text-danger">*</span></label>
+        <input
+          type="number"
+          class="form-control"
+          id="kuota"
+          name="kuota"
+          min="1"
+          value="<%= perangkat.kuota %>"
+          required
+        />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="harga_per_hari" class="form-label fw-semibold">Harga / Hari (Rp) <span class="text-danger">*</span></label>
+        <input
+          type="number"
+          class="form-control"
+          id="harga_per_hari"
+          name="harga_per_hari"
+          min="0"
+          step="1000"
+          value="<%= perangkat.harga_per_hari %>"
+          required
+        />
+      </div>
+
+      <div class="col-12">
+        <label for="spesifikasi" class="form-label fw-semibold">Spesifikasi Teknis <span class="text-danger">*</span></label>
+        <textarea
+          id="spesifikasi"
+          name="spesifikasi"
+          rows="4"
+          class="form-control"
+          placeholder="Contoh: CPU, RAM, Storage, Port Jaringan, Kapasitas Daya, dll."
+          required
+        ><%= perangkat.spesifikasi %></textarea>
+      </div>
+
+      <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+        <a href="/perangkat" class="btn btn-light border">Batal</a>
+        <button type="submit" class="btn btn-primary px-4">
+          <i class="bi bi-save me-1"></i> <%= mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Perangkat' %>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Tambah Kategori Baru -->
+<div class="modal fade" id="modalKategori" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h6 class="modal-title fw-bold">Tambah Kategori Perangkat Baru</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formKategori">
+        <div class="modal-body">
+          <div id="katAlert" class="alert alert-danger d-none py-2 small"></div>
+          <div class="mb-3">
+            <label for="katNama" class="form-label fw-semibold">Nama Kategori <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="katNama" placeholder="Contoh: Proyektor" required />
+          </div>
+          <div class="mb-2">
+            <label for="katKode" class="form-label fw-semibold">Singkatan / Kode <span class="text-danger">*</span></label>
+            <input type="text" class="form-control text-uppercase" id="katKode" placeholder="Contoh: PRJ" maxlength="20" required />
+            <div class="form-text">Dipakai otomatis pada kode perangkat (contoh: FTI-PRJ-001).</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Kategori</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah Lokasi Ruangan Baru langsung dari Form Perangkat -->
+<div class="modal fade" id="modalRuangan" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h6 class="modal-title fw-bold">Tambah Lokasi Ruangan Baru</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formRuanganBaru">
+        <div class="modal-body row g-3">
+          <div class="col-12">
+            <div id="ruangAlert" class="alert alert-danger d-none py-2 small mb-0"></div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Fakultas / Unit <span class="text-danger">*</span></label>
+            <select id="mrFakultas" class="form-select" required>
+              <option value="">-- Pilih Fakultas --</option>
+              <% fakultasList.forEach((f) => { %>
+                <option value="<%= f.id %>"><%= f.kode %> - <%= f.nama %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Jenis Ruangan <span class="text-danger">*</span></label>
+            <select id="mrJenis" class="form-select" required>
+              <option value="">-- Pilih Jenis --</option>
+              <% jenisRuanganList.forEach((jr) => { %>
+                <option value="<%= jr.id %>"><%= jr.kode %> - <%= jr.nama %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Departemen / Unit <span class="text-danger">*</span></label>
+            <select id="mrDept" class="form-select" required>
+              <option value="">-- Pilih Departemen --</option>
+              <% departemenList.forEach((d) => { %>
+                <option value="<%= d.id %>"><%= d.kode %> - <%= d.nama %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Lantai <span class="text-danger">*</span></label>
+            <select id="mrLantai" class="form-select" required>
+              <option value="">-- Pilih Lantai --</option>
+              <% lantaiList.forEach((l) => { %>
+                <option value="<%= l.id %>"><%= l.nama %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Nama Ruangan / Laboratorium <span class="text-danger">*</span></label>
+            <input type="text" id="mrNama" class="form-control" placeholder="Contoh: Lab Rekayasa Perangkat Lunak" required />
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Penanggung Jawab <span class="text-danger">*</span></label>
+            <input type="text" id="mrPic" class="form-control" placeholder="Nama PIC / Kepala Lab" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Pilih Ruangan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const katSelect = document.getElementById('kategori_id');
+    const ruangSelect = document.getElementById('ruangan_id');
+    const previewEl = document.getElementById('kodePerangkatPreview');
+
+    function updatePreview() {
+      const fk = ruangSelect.selectedOptions[0]?.dataset?.fakultas || '';
+      const kt = katSelect.selectedOptions[0]?.dataset?.kode || '';
+      if (fk && kt) {
+        previewEl.textContent = `${fk}-${kt}-XXX (Nomor urut otomatis)`;
+      } else {
+        previewEl.textContent = 'Pilih Kategori dan Lokasi Ruangan...';
+      }
+    }
+
+    katSelect.addEventListener('change', updatePreview);
+    ruangSelect.addEventListener('change', updatePreview);
+
+    // AJAX Tambah Kategori
+    document.getElementById('formKategori').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById('katAlert');
+      alertEl.classList.add('d-none');
+
+      const res = await fetch('/api/master/kategori', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nama: document.getElementById('katNama').value,
+          kode: document.getElementById('katKode').value,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        alertEl.textContent = json.error || 'Gagal menyimpan kategori.';
+        alertEl.classList.remove('d-none');
+        return;
+      }
+      const opt = document.createElement('option');
+      opt.value = json.data.id;
+      opt.dataset.kode = json.data.kode;
+      opt.textContent = `${json.data.nama} (${json.data.kode})`;
+      opt.selected = true;
+      katSelect.appendChild(opt);
+      updatePreview();
+      document.getElementById('katNama').value = '';
+      document.getElementById('katKode').value = '';
+      bootstrap.Modal.getInstance(document.getElementById('modalKategori')).hide();
+    });
+
+    // AJAX Tambah Lokasi Ruangan
+    document.getElementById('formRuanganBaru').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById('ruangAlert');
+      alertEl.classList.add('d-none');
+
+      const res = await fetch('/api/master/ruangan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fakultas_id: document.getElementById('mrFakultas').value,
+          jenis_ruangan_id: document.getElementById('mrJenis').value,
+          departemen_id: document.getElementById('mrDept').value,
+          lantai_id: document.getElementById('mrLantai').value,
+          nama_ruangan: document.getElementById('mrNama').value,
+          penanggung_jawab: document.getElementById('mrPic').value,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        alertEl.textContent = json.error || 'Gagal menyimpan lokasi ruangan.';
+        alertEl.classList.remove('d-none');
+        return;
+      }
+      const opt = document.createElement('option');
+      opt.value = json.data.id;
+      opt.dataset.fakultas = json.data.fakultas_kode;
+      opt.textContent = `${json.data.kode_ruangan} - ${json.data.nama_ruangan} (${json.data.fakultas_kode})`;
+      opt.selected = true;
+      ruangSelect.appendChild(opt);
+      updatePreview();
+      document.getElementById('formRuanganBaru').reset();
+      bootstrap.Modal.getInstance(document.getElementById('modalRuangan')).hide();
+    });
+  })();
+</script>
+
+<%- include('../partials/footer') %>

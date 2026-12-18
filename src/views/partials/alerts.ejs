@@ -1,0 +1,13 @@
+<% if (flash) { %>
+  <div class="alert alert-<%= flash.type %> alert-dismissible fade show shadow-sm" role="alert">
+    <% if (flash.type === 'success') { %>
+      <i class="bi bi-check-circle-fill me-2"></i>
+    <% } else if (flash.type === 'danger') { %>
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <% } else { %>
+      <i class="bi bi-info-circle-fill me-2"></i>
+    <% } %>
+    <%= flash.message %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+  </div>
+<% } %>

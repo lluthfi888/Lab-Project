@@ -1,0 +1,260 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold text-success mb-1">
+      <% if (mode === 'edit') { %>
+        Edit Transaksi (Admin)
+      <% } else { %>
+        <%= currentUser.role === 'admin' ? 'Tambah Transaksi Baru' : 'Ajukan Peminjaman Perangkat TI' %>
+      <% } %>
+    </h4>
+    <p class="text-muted mb-0">
+      <%= currentUser.role === 'admin'
+        ? 'Catat aktivitas peminjaman atau pemeliharaan perangkat TI secara langsung.'
+        : 'Seluruh kolom wajib diisi. Total biaya peminjaman per hari dihitung otomatis.' %>
+    </p>
+  </div>
+  <a href="/transaksi" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Kembali
+  </a>
+</div>
+
+<div class="card card-clean">
+  <div class="card-body p-4">
+    <form
+      action="<%= mode === 'edit' ? '/transaksi/' + transaksi.id + '/edit' : '/transaksi/tambah' %>"
+      method="POST"
+      class="row g-3"
+    >
+      <div class="col-12 col-md-6">
+        <label for="perangkat_id" class="form-label fw-semibold">Perangkat TI <span class="text-danger">*</span></label>
+        <select id="perangkat_id" name="perangkat_id" class="form-select" required>
+          <option value="" data-harga="0" data-kuota="0" data-lokasi="">-- Pilih Perangkat --</option>
+          <% perangkatList.forEach((p) => { %>
+            <% const isSelected = String(transaksi.perangkat_id) === String(p.id); %>
+            <% const isHabis = p.kuota_tersedia <= 0 && !isSelected; %>
+            <option
+              value="<%= p.id %>"
+              data-harga="<%= p.harga_per_hari %>"
+              data-kuota="<%= p.kuota_tersedia %>"
+              data-lokasi="<%= p.fakultas_nama %> - <%= p.nama_ruangan %>"
+              <%= isSelected ? 'selected' : '' %>
+              <%= isHabis ? 'disabled' : '' %>
+            >
+              <%= p.kode_aset %> - <%= p.nama_perangkat %> | <%= formatRupiah(p.harga_per_hari) %>/hari | <%= isHabis ? 'KUOTA HABIS' : 'Tersedia: ' + p.kuota_tersedia + ' unit' %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label for="nama_peminjam_teknisi" class="form-label fw-semibold">
+          <%= currentUser.role === 'admin' ? 'Nama Peminjam / Teknisi' : 'Nama Peminjam' %> <span class="text-danger">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          id="nama_peminjam_teknisi"
+          name="nama_peminjam_teknisi"
+          placeholder="Nama lengkap peminjam atau teknisi"
+          value="<%= transaksi.nama_peminjam_teknisi %>"
+          required
+        />
+      </div>
+
+      <div class="col-12 col-md-2">
+        <label for="jumlah" class="form-label fw-semibold">Jumlah Unit <span class="text-danger">*</span></label>
+        <input
+          type="number"
+          class="form-control"
+          id="jumlah"
+          name="jumlah"
+          min="1"
+          value="<%= transaksi.jumlah || 1 %>"
+          required
+        />
+      </div>
+
+      <% if (currentUser.role === 'admin') { %>
+        <div class="col-12 col-md-3">
+          <label for="jenis_aktivitas" class="form-label fw-semibold">Jenis Aktivitas <span class="text-danger">*</span></label>
+          <select id="jenis_aktivitas" name="jenis_aktivitas" class="form-select" required>
+            <% jenisList.forEach((j) => { %>
+              <option value="<%= j %>" <%= transaksi.jenis_aktivitas === j ? 'selected' : '' %>><%= j %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-3">
+          <label for="status" class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+          <select id="status" name="status" class="form-select" required>
+            <% adminStatusList.forEach((st) => { %>
+              <option value="<%= st %>" <%= transaksi.status === st ? 'selected' : '' %>><%= st %></option>
+            <% }) %>
+          </select>
+          <div class="form-text">Input Admin langsung disetujui tanpa status Diajukan.</div>
+        </div>
+      <% } else { %>
+        <input type="hidden" id="jenis_aktivitas" name="jenis_aktivitas" value="Peminjaman" />
+        <div class="col-12 col-md-3">
+          <label class="form-label fw-semibold">Jenis Aktivitas</label>
+          <input type="text" class="form-control bg-light" value="Peminjaman" readonly />
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label fw-semibold">Status Awal</label>
+          <input type="text" class="form-control bg-light" value="Diajukan (Menunggu Persetujuan)" readonly />
+        </div>
+      <% } %>
+
+      <div class="col-12 col-md-3">
+        <label for="tanggal_mulai" class="form-label fw-semibold">Tanggal Mulai <span class="text-danger">*</span></label>
+        <input
+          type="date"
+          class="form-control"
+          id="tanggal_mulai"
+          name="tanggal_mulai"
+          value="<%= transaksi.tanggal_mulai %>"
+          required
+        />
+      </div>
+
+      <div class="col-12 col-md-3">
+        <label for="tanggal_selesai" class="form-label fw-semibold">
+          Tanggal Pengembalian <%- currentUser.role === 'user' ? '<span class="text-danger">*</span>' : '' %>
+        </label>
+        <input
+          type="date"
+          class="form-control"
+          id="tanggal_selesai"
+          name="tanggal_selesai"
+          value="<%= transaksi.tanggal_selesai || '' %>"
+          <%= currentUser.role === 'user' ? 'required' : '' %>
+        />
+      </div>
+
+      <div class="col-12">
+        <label for="keterangan" class="form-label fw-semibold">
+          Keterangan / Keperluan <%- currentUser.role === 'user' ? '<span class="text-danger">*</span>' : '' %>
+        </label>
+        <textarea
+          id="keterangan"
+          name="keterangan"
+          rows="3"
+          class="form-control"
+          placeholder="Jelaskan keperluan peminjaman atau detail pekerjaan pemeliharaan..."
+          <%= currentUser.role === 'user' ? 'required' : '' %>
+        ><%= transaksi.keterangan || '' %></textarea>
+      </div>
+
+      <!-- Ringkasan Estimasi Biaya Peminjaman Otomatis -->
+      <div class="col-12" id="costSummaryWrapper">
+        <div class="cost-summary-box">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <h6 class="fw-bold text-success mb-0">
+              <i class="bi bi-cash-coin me-2"></i>Rincian Biaya Peminjaman (Otomatis)
+            </h6>
+            <span class="badge bg-success" id="summaryDurasi">1 hari</span>
+          </div>
+          <div class="row g-2 small">
+            <div class="col-6 col-md-3">
+              <div class="text-muted">Harga / Hari</div>
+              <div class="fw-semibold" id="summaryHarga">Rp 0</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="text-muted">Jumlah Unit</div>
+              <div class="fw-semibold" id="summaryJumlah">1 unit</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="text-muted">Total Biaya yang Harus Dibayar</div>
+              <div class="fs-5 fw-bold text-success" id="summaryTotal">Rp 0</div>
+            </div>
+          </div>
+          <hr class="my-2 border-success-subtle" />
+          <div class="small text-muted">
+            <i class="bi bi-info-circle me-1 text-success"></i>
+            Tidak ada pembayaran online. Pembayaran dilakukan langsung saat pengambilan perangkat di
+            <strong id="summaryLokasi">Fakultas terkait atau unit DTI Universitas Andalas</strong>.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+        <a href="/transaksi" class="btn btn-light border">Batal</a>
+        <button type="submit" class="btn btn-primary px-4">
+          <i class="bi bi-save me-1"></i>
+          <%= mode === 'edit' ? 'Simpan Perubahan' : (currentUser.role === 'admin' ? 'Simpan Transaksi' : 'Kirim Pengajuan') %>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const perangkatEl = document.getElementById('perangkat_id');
+    const jumlahEl = document.getElementById('jumlah');
+    const jenisEl = document.getElementById('jenis_aktivitas');
+    const mulaiEl = document.getElementById('tanggal_mulai');
+    const selesaiEl = document.getElementById('tanggal_selesai');
+
+    const wrapperEl = document.getElementById('costSummaryWrapper');
+    const durasiEl = document.getElementById('summaryDurasi');
+    const hargaEl = document.getElementById('summaryHarga');
+    const jmlEl = document.getElementById('summaryJumlah');
+    const totalEl = document.getElementById('summaryTotal');
+    const lokasiEl = document.getElementById('summaryLokasi');
+
+    function formatRp(n) {
+      return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+    }
+
+    function updateCost() {
+      const jenis = jenisEl ? jenisEl.value : 'Peminjaman';
+      if (jenis !== 'Peminjaman') {
+        wrapperEl.classList.add('d-none');
+        return;
+      }
+      wrapperEl.classList.remove('d-none');
+
+      const opt = perangkatEl.selectedOptions[0];
+      const harga = Number(opt?.dataset?.harga || 0);
+      const kuota = Number(opt?.dataset?.kuota || 0);
+      const lokasi = opt?.dataset?.lokasi || 'Fakultas terkait atau unit DTI Universitas Andalas';
+
+      if (kuota > 0) {
+        jumlahEl.max = kuota;
+      } else {
+        jumlahEl.removeAttribute('max');
+      }
+
+      const jumlah = Math.max(1, Number(jumlahEl.value) || 1);
+      let days = 1;
+      if (mulaiEl.value && selesaiEl.value) {
+        const start = new Date(mulaiEl.value + 'T00:00:00');
+        const end = new Date(selesaiEl.value + 'T00:00:00');
+        const diff = Math.floor((end - start) / 86400000) + 1;
+        days = diff >= 1 ? diff : 1;
+      }
+
+      const total = harga * days * jumlah;
+      durasiEl.textContent = `${days} hari`;
+      hargaEl.textContent = formatRp(harga);
+      jmlEl.textContent = `${jumlah} unit`;
+      totalEl.textContent = formatRp(total);
+      lokasiEl.textContent = lokasi;
+    }
+
+    [perangkatEl, jumlahEl, mulaiEl, selesaiEl].forEach((el) => {
+      if (el) {
+        el.addEventListener('change', updateCost);
+        el.addEventListener('input', updateCost);
+      }
+    });
+    if (jenisEl) jenisEl.addEventListener('change', updateCost);
+    updateCost();
+  })();
+</script>
+
+<%- include('../partials/footer') %>

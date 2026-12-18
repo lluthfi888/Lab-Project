@@ -1,0 +1,140 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold text-success mb-1"><%= perangkat.nama_perangkat %></h4>
+    <p class="text-muted mb-0">Kode Aset: <code class="text-success fw-semibold"><%= perangkat.kode_aset %></code></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/perangkat" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i> Kembali
+    </a>
+    <% if (currentUser.role === 'admin') { %>
+      <a href="/perangkat/<%= perangkat.id %>/edit" class="btn btn-warning">
+        <i class="bi bi-pencil-square me-1"></i> Edit
+      </a>
+    <% } else if (perangkat.kuota_tersedia > 0) { %>
+      <a href="/transaksi/tambah?perangkat_id=<%= perangkat.id %>" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i> Ajukan Peminjaman
+      </a>
+    <% } else { %>
+      <button type="button" class="btn btn-secondary" disabled>Kuota Habis</button>
+    <% } %>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-5">
+    <div class="card card-clean h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-info-circle me-2 text-success"></i>Informasi Perangkat</h6>
+      </div>
+      <div class="card-body">
+        <table class="table table-borderless mb-0">
+          <tr>
+            <th class="text-muted ps-0" style="width: 42%;">Kode Aset</th>
+            <td><code class="text-success fw-semibold"><%= perangkat.kode_aset %></code></td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0">Kategori</th>
+            <td><span class="badge bg-light text-dark border"><%= perangkat.kategori_nama %> (<%= perangkat.kategori_kode %>)</span></td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0">Kuota Tersedia</th>
+            <td>
+              <% if (perangkat.kuota_tersedia > 0) { %>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  <%= perangkat.kuota_tersedia %> / <%= perangkat.kuota %> unit tersedia
+                </span>
+              <% } else { %>
+                <span class="badge bg-danger">Habis (0 / <%= perangkat.kuota %> unit)</span>
+              <% } %>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0">Harga Peminjaman</th>
+            <td class="fw-bold text-success"><%= formatRupiah(perangkat.harga_per_hari) %> / hari</td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0">Kondisi</th>
+            <td><span class="badge bg-success"><%= perangkat.kondisi %></span></td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0">Lokasi Ruangan</th>
+            <td>
+              <a href="/ruangan/<%= perangkat.ruangan_id %>" class="text-decoration-none fw-semibold">
+                <%= perangkat.nama_ruangan %>
+              </a>
+              <div class="small text-muted">
+                <code><%= perangkat.kode_ruangan %></code> &bull; <%= perangkat.fakultas_nama %> (<%= perangkat.lantai_nama %>)
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0">Penanggung Jawab</th>
+            <td><%= perangkat.penanggung_jawab %></td>
+          </tr>
+          <tr>
+            <th class="text-muted ps-0 align-top">Spesifikasi</th>
+            <td><%= perangkat.spesifikasi %></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card card-clean h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-clock-history me-2 text-success"></i>
+          <%= currentUser.role === 'admin' ? 'Riwayat Peminjaman & Pemeliharaan' : 'Riwayat Peminjaman Anda pada Perangkat Ini' %>
+        </h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-3">Peminjam / Teknisi</th>
+                <th>Aktivitas</th>
+                <th>Periode</th>
+                <th>Biaya</th>
+                <th class="pe-3">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (riwayatTransaksi.length === 0) { %>
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">Belum ada riwayat transaksi.</td>
+                </tr>
+              <% } else { %>
+                <% riwayatTransaksi.forEach((trx) => { %>
+                  <tr>
+                    <td class="ps-3">
+                      <div class="fw-semibold"><%= trx.nama_peminjam_teknisi %></div>
+                      <small class="text-muted"><%= trx.jumlah %> unit &bull; <%= trx.keterangan || '-' %></small>
+                    </td>
+                    <td><%= trx.jenis_aktivitas %></td>
+                    <td class="small">
+                      <%= formatTanggal(trx.tanggal_mulai) %> s/d <%= formatTanggal(trx.tanggal_selesai) %>
+                    </td>
+                    <td class="small fw-semibold">
+                      <%= trx.jenis_aktivitas === 'Peminjaman' ? formatRupiah(trx.total_biaya) : '-' %>
+                    </td>
+                    <td class="pe-3">
+                      <span class="badge bg-secondary"><%= trx.status %></span>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

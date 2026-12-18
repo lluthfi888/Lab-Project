@@ -1,0 +1,261 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<%
+  const totalKondisi = Math.max(stats.totalPerangkat, 1);
+  const pctBaik = Math.round((kondisiMap['Baik'] / totalKondisi) * 100);
+  const pctRingan = Math.round((kondisiMap['Rusak Ringan'] / totalKondisi) * 100);
+  const pctPerbaikan = Math.round((kondisiMap['Dalam Perbaikan'] / totalKondisi) * 100);
+  const pctBerat = Math.round((kondisiMap['Rusak Berat'] / totalKondisi) * 100);
+%>
+
+<!-- Hero Banner Gradasi Hijau -->
+<section class="dashboard-hero mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index: 1;">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge rounded-pill bg-white text-success fw-semibold px-3 py-1">
+          <i class="bi bi-shield-check me-1"></i>
+          <%= currentUser.role === 'admin' ? 'Administrator' : 'Pengguna' %>
+        </span>
+        <span class="small text-white-50">
+          <i class="bi bi-clock me-1"></i>Login: <%= formatTanggalWaktu(currentUser.loginAt) %>
+        </span>
+      </div>
+      <h3 class="fw-bold mb-1">Selamat datang, <%= currentUser.nama_lengkap %></h3>
+      <p class="mb-0 text-white-50">
+        Ringkasan inventaris infrastruktur TI lintas fakultas &amp; DTI Universitas Andalas.
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/perangkat" class="btn btn-outline-light rounded-3 px-3">
+        <i class="bi bi-pc-display me-1"></i> Perangkat
+      </a>
+      <a href="/transaksi/tambah" class="btn btn-light text-success fw-semibold rounded-3 px-3 shadow-sm">
+        <i class="bi bi-plus-circle me-1"></i>
+        <%= currentUser.role === 'admin' ? 'Catat Transaksi' : 'Ajukan Peminjaman' %>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Kartu KPI Modern -->
+<div class="row g-3 g-lg-4 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body p-4 d-flex align-items-start justify-content-between">
+        <div>
+          <div class="text-muted small fw-semibold mb-1">Jenis Perangkat TI</div>
+          <div class="fs-2 fw-bold text-dark lh-1 mb-2"><%= stats.totalPerangkat %></div>
+          <div class="small text-success fw-medium">
+            <i class="bi bi-box-seam me-1"></i><%= stats.totalUnitPerangkat %> unit kuota
+          </div>
+        </div>
+        <div class="kpi-icon">
+          <i class="bi bi-pc-display"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body p-4 d-flex align-items-start justify-content-between">
+        <div>
+          <div class="text-muted small fw-semibold mb-1">Lokasi &amp; Ruangan</div>
+          <div class="fs-2 fw-bold text-dark lh-1 mb-2"><%= stats.totalRuangan %></div>
+          <a href="/ruangan" class="small text-success text-decoration-none fw-medium">
+            Lihat ruangan <i class="bi bi-arrow-right-short"></i>
+          </a>
+        </div>
+        <div class="kpi-icon kpi-icon-teal">
+          <i class="bi bi-building"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body p-4 d-flex align-items-start justify-content-between">
+        <div>
+          <div class="text-muted small fw-semibold mb-1">Dipinjam / Diperbaiki</div>
+          <div class="fs-2 fw-bold text-dark lh-1 mb-2"><%= stats.perangkatAktifTransaksi %></div>
+          <div class="small text-muted">
+            <span class="text-warning fw-semibold"><%= stats.sedangDipinjam %></span> pinjam &bull;
+            <span class="text-danger fw-semibold"><%= stats.sedangDiperbaiki %></span> rawat
+          </div>
+        </div>
+        <div class="kpi-icon kpi-icon-amber">
+          <i class="bi bi-tools"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card kpi-card h-100">
+      <div class="card-body p-4 d-flex align-items-start justify-content-between">
+        <div>
+          <div class="text-muted small fw-semibold mb-1">Menunggu Persetujuan</div>
+          <div class="fs-2 fw-bold text-dark lh-1 mb-2"><%= stats.pengajuanMenunggu %></div>
+          <a href="/transaksi?status=Diajukan" class="small text-success text-decoration-none fw-medium">
+            Tinjau antrean <i class="bi bi-arrow-right-short"></i>
+          </a>
+        </div>
+        <div class="kpi-icon">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Konten Bawah 2 Kolom -->
+<div class="row g-4">
+  <!-- Kolom Kiri: Kondisi Perangkat + Profil Singkat -->
+  <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+    <div class="card card-clean">
+      <div class="card-header bg-white border-bottom py-3 px-4">
+        <h6 class="fw-bold mb-0 text-dark">
+          <i class="bi bi-bar-chart-line me-2 text-success"></i>Kondisi Perangkat TI
+        </h6>
+      </div>
+      <div class="card-body p-4 d-flex flex-column gap-3">
+        <div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="fw-medium">Baik</span>
+            <span class="text-muted"><strong><%= kondisiMap['Baik'] %></strong> (<%= pctBaik %>%)</span>
+          </div>
+          <div class="progress progress-thin">
+            <div class="progress-bar bg-success" style="width: <%= pctBaik %>%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="fw-medium">Rusak Ringan</span>
+            <span class="text-muted"><strong><%= kondisiMap['Rusak Ringan'] %></strong> (<%= pctRingan %>%)</span>
+          </div>
+          <div class="progress progress-thin">
+            <div class="progress-bar bg-warning" style="width: <%= pctRingan %>%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="fw-medium">Dalam Perbaikan</span>
+            <span class="text-muted"><strong><%= kondisiMap['Dalam Perbaikan'] %></strong> (<%= pctPerbaikan %>%)</span>
+          </div>
+          <div class="progress progress-thin">
+            <div class="progress-bar bg-info" style="width: <%= pctPerbaikan %>%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="fw-medium">Rusak Berat</span>
+            <span class="text-muted"><strong><%= kondisiMap['Rusak Berat'] %></strong> (<%= pctBerat %>%)</span>
+          </div>
+          <div class="progress progress-thin">
+            <div class="progress-bar bg-danger" style="width: <%= pctBerat %>%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-clean">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar-gradient">
+            <%= currentUser.nama_lengkap.charAt(0).toUpperCase() %>
+          </div>
+          <div class="overflow-hidden">
+            <div class="fw-bold text-dark text-truncate"><%= currentUser.nama_lengkap %></div>
+            <div class="small text-muted text-truncate">@<%= currentUser.username %></div>
+          </div>
+        </div>
+        <div class="small text-muted d-flex justify-content-between py-2 border-top">
+          <span>Email</span>
+          <span class="fw-medium text-dark text-truncate ms-2"><%= currentUser.email %></span>
+        </div>
+        <div class="small text-muted d-flex justify-content-between pt-2 border-top">
+          <span>Hak Akses</span>
+          <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+            <%= currentUser.role === 'admin' ? 'Admin Penuh' : 'User Peminjaman' %>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kolom Kanan: Aktivitas Terbaru -->
+  <div class="col-12 col-lg-8">
+    <div class="card card-clean h-100">
+      <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark">
+          <i class="bi bi-clock-history me-2 text-success"></i>
+          <%= currentUser.role === 'admin' ? 'Aktivitas Peminjaman & Pemeliharaan Terbaru' : 'Riwayat Peminjaman Terbaru Anda' %>
+        </h6>
+        <a href="/transaksi" class="btn btn-sm btn-outline-primary rounded-pill px-3">Lihat Semua</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4">Perangkat</th>
+                <th>Peminjam / Teknisi</th>
+                <th>Jenis</th>
+                <th>Total Biaya</th>
+                <th class="pe-4">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (recentTransaksi.length === 0) { %>
+                <tr>
+                  <td colspan="5" class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox fs-3 d-block mb-2 text-success opacity-50"></i>
+                    Belum ada aktivitas transaksi.
+                  </td>
+                </tr>
+              <% } else { %>
+                <% recentTransaksi.forEach((trx) => { %>
+                  <tr>
+                    <td class="ps-4 py-3">
+                      <div class="fw-semibold text-dark"><%= trx.nama_perangkat %></div>
+                      <small class="text-muted">
+                        <code class="text-success"><%= trx.kode_aset %></code> &bull; <%= trx.fakultas_kode %> &bull; <%= trx.jumlah %> unit
+                      </small>
+                    </td>
+                    <td><%= trx.nama_peminjam_teknisi %></td>
+                    <td>
+                      <span class="badge rounded-pill <%= trx.jenis_aktivitas === 'Peminjaman' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' %> px-2 py-1">
+                        <%= trx.jenis_aktivitas %>
+                      </span>
+                    </td>
+                    <td class="small fw-semibold text-success">
+                      <%= trx.jenis_aktivitas === 'Peminjaman' ? formatRupiah(trx.total_biaya) : '-' %>
+                    </td>
+                    <td class="pe-4">
+                      <%
+                        let badgeClass = 'bg-secondary';
+                        if (trx.status === 'Diajukan') badgeClass = 'bg-info-subtle text-info-emphasis border border-info-subtle';
+                        else if (trx.status === 'Berlangsung') badgeClass = 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
+                        else if (trx.status === 'Selesai') badgeClass = 'bg-success-subtle text-success border border-success-subtle';
+                        else if (trx.status === 'Dibatalkan' || trx.status === 'Ditolak') badgeClass = 'bg-danger-subtle text-danger border border-danger-subtle';
+                      %>
+                      <span class="badge rounded-pill <%= badgeClass %> px-2 py-1"><%= trx.status %></span>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

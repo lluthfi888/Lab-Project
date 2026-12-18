@@ -1,0 +1,168 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold text-success mb-1">Data Perangkat Infrastruktur TI</h4>
+    <p class="text-muted mb-0">Daftar aset perangkat TI lintas fakultas &amp; DTI Universitas Andalas beserta kuota dan tarif peminjaman.</p>
+  </div>
+  <% if (currentUser.role === 'admin') { %>
+    <a href="/perangkat/tambah" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-1"></i> Tambah Perangkat
+    </a>
+  <% } %>
+</div>
+
+<!-- Filter & Pencarian -->
+<div class="card card-clean mb-4">
+  <div class="card-body">
+    <form action="/perangkat" method="GET" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label small fw-semibold">Cari Perangkat</label>
+        <input
+          type="text"
+          name="q"
+          class="form-control"
+          placeholder="Kode aset, nama, atau spesifikasi..."
+          value="<%= filters.q %>"
+        />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold">Kategori</label>
+        <select name="kategori_id" class="form-select">
+          <option value="">Semua</option>
+          <% kategoriList.forEach((kat) => { %>
+            <option value="<%= kat.id %>" <%= String(filters.kategori_id) === String(kat.id) ? 'selected' : '' %>>
+              <%= kat.nama %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold">Kondisi</label>
+        <select name="kondisi" class="form-select">
+          <option value="">Semua</option>
+          <% kondisiList.forEach((kon) => { %>
+            <option value="<%= kon %>" <%= filters.kondisi === kon ? 'selected' : '' %>><%= kon %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-2">
+        <label class="form-label small fw-semibold">Ruangan</label>
+        <select name="ruangan_id" class="form-select">
+          <option value="">Semua</option>
+          <% ruanganList.forEach((r) => { %>
+            <option value="<%= r.id %>" <%= String(filters.ruangan_id) === String(r.id) ? 'selected' : '' %>>
+              <%= r.kode_ruangan %> - <%= r.nama_ruangan %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+          <i class="bi bi-search me-1"></i> Filter
+        </button>
+        <a href="/perangkat" class="btn btn-outline-secondary" title="Reset Filter">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tabel Perangkat -->
+<div class="card card-clean">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-3">Kode Aset</th>
+            <th>Nama Perangkat</th>
+            <th>Kategori</th>
+            <th>Lokasi Ruangan</th>
+            <th class="text-center">Kuota</th>
+            <th>Harga / Hari</th>
+            <th>Kondisi</th>
+            <th class="text-end pe-3">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (perangkatList.length === 0) { %>
+            <tr>
+              <td colspan="8" class="text-center py-4 text-muted">Tidak ada data perangkat yang sesuai.</td>
+            </tr>
+          <% } else { %>
+            <% perangkatList.forEach((item) => { %>
+              <tr>
+                <td class="ps-3"><code class="text-success fw-semibold"><%= item.kode_aset %></code></td>
+                <td>
+                  <div class="fw-semibold"><%= item.nama_perangkat %></div>
+                  <small class="text-muted text-truncate d-inline-block" style="max-width: 260px;">
+                    <%= item.spesifikasi %>
+                  </small>
+                </td>
+                <td><span class="badge bg-light text-dark border"><%= item.kategori_nama %></span></td>
+                <td>
+                  <div class="fw-medium"><%= item.nama_ruangan %></div>
+                  <small class="text-muted"><code><%= item.kode_ruangan %></code> &bull; <%= item.fakultas_kode %></small>
+                </td>
+                <td class="text-center">
+                  <% if (item.kuota_tersedia > 0) { %>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                      <%= item.kuota_tersedia %> / <%= item.kuota %> unit
+                    </span>
+                  <% } else { %>
+                    <span class="badge bg-danger">Habis (0 / <%= item.kuota %>)</span>
+                  <% } %>
+                </td>
+                <td class="small fw-semibold text-nowrap"><%= formatRupiah(item.harga_per_hari) %></td>
+                <td>
+                  <%
+                    let konBadge = 'bg-success';
+                    if (item.kondisi === 'Rusak Ringan') konBadge = 'bg-warning text-dark';
+                    else if (item.kondisi === 'Dalam Perbaikan') konBadge = 'bg-info text-dark';
+                    else if (item.kondisi === 'Rusak Berat') konBadge = 'bg-danger';
+                  %>
+                  <span class="badge <%= konBadge %>"><%= item.kondisi %></span>
+                </td>
+                <td class="text-end pe-3 text-nowrap">
+                  <a href="/perangkat/<%= item.id %>" class="btn btn-sm btn-outline-primary" title="Detail">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <% if (currentUser.role === 'admin') { %>
+                    <a href="/perangkat/<%= item.id %>/edit" class="btn btn-sm btn-outline-warning" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <form
+                      action="/perangkat/<%= item.id %>/hapus"
+                      method="POST"
+                      class="d-inline"
+                      onsubmit="return confirm('Yakin ingin menghapus perangkat <%= item.nama_perangkat %>?');"
+                    >
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  <% } else { %>
+                    <% if (item.kuota_tersedia > 0) { %>
+                      <a href="/transaksi/tambah?perangkat_id=<%= item.id %>" class="btn btn-sm btn-primary" title="Ajukan Peminjaman">
+                        <i class="bi bi-plus-circle"></i> Pinjam
+                      </a>
+                    <% } else { %>
+                      <button type="button" class="btn btn-sm btn-secondary" disabled title="Kuota habis">
+                        Habis
+                      </button>
+                    <% } %>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

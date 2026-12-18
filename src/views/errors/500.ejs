@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+<% if (currentUser) { %><%- include('../partials/sidebar') %><% } %>
+
+<div class="container py-5">
+  <div class="card card-clean mx-auto text-center p-4 p-md-5" style="max-width: 600px;">
+    <div class="text-danger mb-3">
+      <i class="bi bi-bug-fill" style="font-size: 4rem;"></i>
+    </div>
+    <h2 class="fw-bold">500 - Kesalahan Internal Server</h2>
+    <p class="text-muted mb-4">Terjadi gangguan pada server saat memproses permintaan Anda.</p>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <pre class="text-start bg-light p-3 rounded border small overflow-auto"><%= error.stack || error.message %></pre>
+    <% } %>
+    <div>
+      <a href="<%= currentUser ? '/dashboard' : '/login' %>" class="btn btn-primary">
+        <i class="bi bi-arrow-left me-1"></i> Kembali
+      </a>
+    </div>
+  </div>
+</div>
+
+<% if (currentUser) { %>
+  <%- include('../partials/footer') %>
+<% } else { %>
+  </body></html>
+<% } %>

@@ -1,0 +1,285 @@
+:root {
+  --bs-primary: #15803d;
+  --bs-primary-rgb: 21, 128, 61;
+  --bs-link-color: #15803d;
+  --bs-link-hover-color: #166534;
+  --sidebar-bg: linear-gradient(180deg, #09331e 0%, #0f4c2e 60%, #145a35 100%);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: linear-gradient(90deg, #16a34a 0%, #22c55e 100%);
+  --content-bg: #f5faf7;
+  --green-soft: #ecfdf5;
+  --green-border: #bbf7d0;
+  --card-border: #e5f3ea;
+}
+
+body {
+  background-color: var(--content-bg);
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  color: #1e293b;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 0.22rem rgba(22, 163, 74, 0.18);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+  border: none;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background: linear-gradient(135deg, #166534 0%, #15803d 100%);
+  box-shadow: 0 6px 16px rgba(21, 128, 61, 0.28);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  background: #14532d !important;
+  transform: translateY(0);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #15803d;
+  --bs-btn-border-color: #15803d;
+  --bs-btn-hover-bg: #15803d;
+  --bs-btn-hover-border-color: #15803d;
+  --bs-btn-active-bg: #14532d;
+  --bs-btn-active-border-color: #14532d;
+}
+
+.app-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  width: 275px;
+  min-width: 275px;
+  background: var(--sidebar-bg);
+  color: #dcfce7;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 24px rgba(9, 51, 30, 0.08);
+}
+
+.app-sidebar .brand-box {
+  padding: 1.35rem 1.25rem 1.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.brand-logo-sidebar {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 0.7rem;
+  padding: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.brand-logo-login {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+}
+
+.app-sidebar .nav-link {
+  color: #d1fae5;
+  border-radius: 0.65rem;
+  padding: 0.68rem 0.95rem;
+  margin-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.app-sidebar .nav-link:hover {
+  background: var(--sidebar-hover);
+  color: #ffffff;
+}
+
+.app-sidebar .nav-link.active {
+  background: var(--sidebar-active);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.32);
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-topbar {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--card-border);
+  padding: 0.9rem 1.75rem;
+}
+
+.app-content {
+  padding: 1.75rem;
+  flex: 1;
+}
+
+/* Dashboard Modern Components */
+.dashboard-hero {
+  background: linear-gradient(135deg, #0f5132 0%, #15803d 55%, #16a34a 100%);
+  border-radius: 1.1rem;
+  padding: 1.75rem 2rem;
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(15, 81, 50, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.dashboard-hero::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -8%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid var(--card-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px rgba(15, 81, 50, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(15, 81, 50, 0.09);
+}
+
+.kpi-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #15803d;
+}
+
+.kpi-icon.kpi-icon-amber {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #b45309;
+}
+
+.kpi-icon.kpi-icon-teal {
+  background: linear-gradient(135deg, #ccfbf1 0%, #99f6e4 100%);
+  color: #0f766e;
+}
+
+.avatar-gradient {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25);
+}
+
+.progress-thin {
+  height: 7px;
+  border-radius: 999px;
+  background-color: #edf7f1;
+}
+
+.stat-card {
+  border: 1px solid var(--card-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(11, 61, 36, 0.05);
+  transition: transform 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.card-clean {
+  border: 1px solid var(--card-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px rgba(11, 61, 36, 0.04);
+  overflow: hidden;
+}
+
+.table thead th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #14532d;
+  background-color: #f0f9f4;
+  border-bottom: 1px solid #dcfce7;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.code-preview-box {
+  background-color: var(--green-soft);
+  border: 1px dashed #22c55e;
+  color: #14532d;
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.95rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+}
+
+.cost-summary-box {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+  border: 1px solid #86efac;
+  border-radius: 0.85rem;
+  padding: 1.15rem 1.3rem;
+}
+
+.login-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #072f1c 0%, #115e38 50%, #16a34a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  max-width: 430px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 54px rgba(6, 40, 23, 0.42);
+}
+
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    display: none;
+  }
+  .app-content {
+    padding: 1.25rem;
+  }
+  .dashboard-hero {
+    padding: 1.4rem;
+  }
+}

@@ -1,0 +1,121 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold text-success mb-1">Data Lokasi &amp; Ruangan TI</h4>
+    <p class="text-muted mb-0">Daftar ruang server, ruang NOC, dan laboratorium lintas fakultas &amp; DTI Universitas Andalas.</p>
+  </div>
+  <% if (currentUser.role === 'admin') { %>
+    <a href="/ruangan/tambah" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-1"></i> Tambah Ruangan
+    </a>
+  <% } %>
+</div>
+
+<!-- Pencarian & Filter Fakultas -->
+<div class="card card-clean mb-4">
+  <div class="card-body">
+    <form action="/ruangan" method="GET" class="row g-2 align-items-end">
+      <div class="col-12 col-md-6">
+        <label class="form-label small fw-semibold">Cari Ruangan</label>
+        <input
+          type="text"
+          name="q"
+          class="form-control"
+          placeholder="Kode ruangan, nama lab, departemen, atau penanggung jawab..."
+          value="<%= filters.q %>"
+        />
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small fw-semibold">Fakultas / Unit</label>
+        <select name="fakultas_id" class="form-select">
+          <option value="">Semua Fakultas / Unit</option>
+          <% fakultasList.forEach((f) => { %>
+            <option value="<%= f.id %>" <%= String(filters.fakultas_id) === String(f.id) ? 'selected' : '' %>>
+              <%= f.kode %> - <%= f.nama %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+          <i class="bi bi-search me-1"></i> Filter
+        </button>
+        <a href="/ruangan" class="btn btn-outline-secondary" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card card-clean">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-3">Kode Ruangan</th>
+            <th>Nama Ruangan / Lab</th>
+            <th>Fakultas &amp; Departemen</th>
+            <th>Jenis &amp; Lantai</th>
+            <th>Penanggung Jawab</th>
+            <th class="text-center">Perangkat</th>
+            <th class="text-end pe-3">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (ruanganList.length === 0) { %>
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">Tidak ada data ruangan yang ditemukan.</td>
+            </tr>
+          <% } else { %>
+            <% ruanganList.forEach((r) => { %>
+              <tr>
+                <td class="ps-3"><code class="text-success fw-semibold"><%= r.kode_ruangan %></code></td>
+                <td class="fw-semibold"><%= r.nama_ruangan %></td>
+                <td>
+                  <div class="fw-medium"><%= r.fakultas_nama %></div>
+                  <small class="text-muted"><%= r.departemen_nama %> (<%= r.departemen_kode %>)</small>
+                </td>
+                <td>
+                  <span class="badge bg-success-subtle text-success border border-success-subtle"><%= r.jenis_nama %></span>
+                  <div class="small text-muted mt-1"><%= r.lantai_nama %></div>
+                </td>
+                <td><%= r.penanggung_jawab %></td>
+                <td class="text-center">
+                  <span class="badge bg-success bg-opacity-10 text-success px-3 py-2">
+                    <%= r.jumlah_perangkat %> jenis
+                  </span>
+                </td>
+                <td class="text-end pe-3 text-nowrap">
+                  <a href="/ruangan/<%= r.id %>" class="btn btn-sm btn-outline-primary" title="Detail">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <% if (currentUser.role === 'admin') { %>
+                    <a href="/ruangan/<%= r.id %>/edit" class="btn btn-sm btn-outline-warning" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <form
+                      action="/ruangan/<%= r.id %>/hapus"
+                      method="POST"
+                      class="d-inline"
+                      onsubmit="return confirm('Yakin ingin menghapus ruangan <%= r.nama_ruangan %>?');"
+                    >
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,224 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold text-success mb-1">
+      <%= currentUser.role === 'admin' ? 'Transaksi Peminjaman & Pemeliharaan' : 'Peminjaman Perangkat Saya' %>
+    </h4>
+    <p class="text-muted mb-0">
+      <%= currentUser.role === 'admin'
+        ? 'Kelola persetujuan peminjaman User (terjaga untuk audit) dan aktivitas pemeliharaan TI kampus.'
+        : 'Pantau status pengajuan peminjaman Anda. Pengajuan yang belum disetujui dapat dibatalkan.' %>
+    </p>
+  </div>
+  <a href="/transaksi/tambah" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i>
+    <%= currentUser.role === 'admin' ? 'Tambah Transaksi' : 'Ajukan Peminjaman' %>
+  </a>
+</div>
+
+<!-- Filter -->
+<div class="card card-clean mb-4">
+  <div class="card-body">
+    <form action="/transaksi" method="GET" class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small fw-semibold">Cari Transaksi</label>
+        <input
+          type="text"
+          name="q"
+          class="form-control"
+          placeholder="Kode aset, nama perangkat, peminjam/teknisi..."
+          value="<%= filters.q %>"
+        />
+      </div>
+      <% if (currentUser.role === 'admin') { %>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-semibold">Jenis Aktivitas</label>
+          <select name="jenis_aktivitas" class="form-select">
+            <option value="">Semua</option>
+            <% jenisList.forEach((j) => { %>
+              <option value="<%= j %>" <%= filters.jenis_aktivitas === j ? 'selected' : '' %>><%= j %></option>
+            <% }) %>
+          </select>
+        </div>
+      <% } %>
+      <div class="col-6 col-md-3">
+        <label class="form-label small fw-semibold">Status</label>
+        <select name="status" class="form-select">
+          <option value="">Semua</option>
+          <% statusList.forEach((st) => { %>
+            <option value="<%= st %>" <%= filters.status === st ? 'selected' : '' %>><%= st %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+          <i class="bi bi-search me-1"></i> Filter
+        </button>
+        <a href="/transaksi" class="btn btn-outline-secondary" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tabel Transaksi -->
+<div class="card card-clean">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-3">Perangkat &amp; Lokasi</th>
+            <th>Peminjam / Teknisi</th>
+            <th>Jenis &amp; Unit</th>
+            <th>Periode</th>
+            <th>Total Biaya</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (transaksiList.length === 0) { %>
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">Belum ada data transaksi yang sesuai.</td>
+            </tr>
+          <% } else { %>
+            <% transaksiList.forEach((trx) => { %>
+              <tr>
+                <td class="ps-3">
+                  <div class="fw-semibold"><%= trx.nama_perangkat %></div>
+                  <small class="text-muted">
+                    <code><%= trx.kode_aset %></code> &bull; <%= trx.fakultas_kode %> (<%= trx.nama_ruangan %>)
+                  </small>
+                </td>
+                <td>
+                  <div class="fw-medium"><%= trx.nama_peminjam_teknisi %></div>
+                  <% if (trx.keterangan) { %>
+                    <small class="text-muted d-inline-block text-truncate" style="max-width: 220px;" title="<%= trx.keterangan %>">
+                      <%= trx.keterangan %>
+                    </small>
+                  <% } %>
+                  <% if (currentUser.role === 'admin' && trx.hidden_by_user) { %>
+                    <div>
+                      <span class="badge bg-light text-secondary border" style="font-size: 0.68rem;">
+                        <i class="bi bi-eye-slash me-1"></i>Dihapus dari riwayat user
+                      </span>
+                    </div>
+                  <% } %>
+                </td>
+                <td>
+                  <span class="badge <%= trx.jenis_aktivitas === 'Peminjaman' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' %>">
+                    <%= trx.jenis_aktivitas %>
+                  </span>
+                  <div class="small text-muted mt-1"><%= trx.jumlah %> unit</div>
+                </td>
+                <td class="small text-nowrap">
+                  <div><%= formatTanggal(trx.tanggal_mulai) %></div>
+                  <div class="text-muted">s/d <%= formatTanggal(trx.tanggal_selesai) %> (<%= trx.lama_hari %> hari)</div>
+                </td>
+                <td class="small fw-semibold text-nowrap">
+                  <% if (trx.jenis_aktivitas === 'Peminjaman') { %>
+                    <div class="text-success"><%= formatRupiah(trx.total_biaya) %></div>
+                    <small class="text-muted fw-normal"><%= formatRupiah(trx.harga_per_hari) %>/hari</small>
+                  <% } else { %>
+                    <span class="text-muted">-</span>
+                  <% } %>
+                </td>
+                <td>
+                  <%
+                    let stClass = 'bg-secondary';
+                    if (trx.status === 'Diajukan') stClass = 'bg-info text-dark';
+                    else if (trx.status === 'Berlangsung') stClass = 'bg-warning text-dark';
+                    else if (trx.status === 'Selesai') stClass = 'bg-success';
+                    else if (trx.status === 'Dibatalkan' || trx.status === 'Ditolak') stClass = 'bg-danger';
+                  %>
+                  <span class="badge <%= stClass %>"><%= trx.status %></span>
+                </td>
+                <td class="text-end pe-3 text-nowrap">
+                  <% if (currentUser.role === 'admin') { %>
+                    <% if (trx.pembuat_role === 'user') { %>
+                      <% if (trx.status === 'Diajukan') { %>
+                        <form action="/transaksi/<%= trx.id %>/setujui" method="POST" class="d-inline">
+                          <button type="submit" class="btn btn-sm btn-success" title="Setujui Pengajuan">
+                            <i class="bi bi-check-lg"></i> Setujui
+                          </button>
+                        </form>
+                        <form
+                          action="/transaksi/<%= trx.id %>/tolak"
+                          method="POST"
+                          class="d-inline"
+                          onsubmit="return confirm('Tolak pengajuan peminjaman ini?');"
+                        >
+                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Tolak Pengajuan">
+                            <i class="bi bi-x-lg"></i> Tolak
+                          </button>
+                        </form>
+                      <% } else if (trx.status === 'Berlangsung') { %>
+                        <form action="/transaksi/<%= trx.id %>/selesai" method="POST" class="d-inline">
+                          <button type="submit" class="btn btn-sm btn-outline-success" title="Tandai Selesai / Dikembalikan">
+                            <i class="bi bi-check2-circle"></i> Selesai
+                          </button>
+                        </form>
+                      <% } else { %>
+                        <span class="badge bg-light text-muted border" title="Terkunci untuk kepentingan audit">
+                          <i class="bi bi-lock-fill me-1"></i>Audit
+                        </span>
+                      <% } %>
+                    <% } else { %>
+                      <!-- Transaksi dibuat oleh Admin sendiri: boleh Edit & Hapus -->
+                      <a href="/transaksi/<%= trx.id %>/edit" class="btn btn-sm btn-outline-warning" title="Edit">
+                        <i class="bi bi-pencil-square"></i>
+                      </a>
+                      <form
+                        action="/transaksi/<%= trx.id %>/hapus"
+                        method="POST"
+                        class="d-inline"
+                        onsubmit="return confirm('Yakin ingin menghapus transaksi buatan Admin ini?');"
+                      >
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    <% } %>
+                  <% } else { %>
+                    <!-- Aksi User: TIDAK ADA Edit. Hanya Batalkan jika Diajukan, atau Hapus Riwayat jika sudah final -->
+                    <% if (trx.status === 'Diajukan') { %>
+                      <form
+                        action="/transaksi/<%= trx.id %>/batalkan"
+                        method="POST"
+                        class="d-inline"
+                        onsubmit="return confirm('Batalkan pengajuan peminjaman ini?');"
+                      >
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                          <i class="bi bi-x-circle me-1"></i>Batalkan
+                        </button>
+                      </form>
+                    <% } else if (trx.status === 'Berlangsung') { %>
+                      <span class="badge bg-warning-subtle text-dark border">Sedang Dipinjam</span>
+                    <% } else { %>
+                      <form
+                        action="/transaksi/<%= trx.id %>/hapus-riwayat"
+                        method="POST"
+                        class="d-inline"
+                        onsubmit="return confirm('Hapus dari daftar riwayat Anda? (Arsip resmi tetap tersimpan di Admin)');"
+                      >
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Hapus dari Riwayat Saya">
+                          <i class="bi bi-trash"></i> Hapus Riwayat
+                        </button>
+                      </form>
+                    <% } %>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

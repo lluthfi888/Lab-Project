@@ -1,0 +1,112 @@
+<%- include('../partials/header') %>
+
+<%
+  const isLocked = typeof lockoutRemainingSeconds !== 'undefined' && lockoutRemainingSeconds > 0;
+  const initMin = String(Math.floor((lockoutRemainingSeconds || 0) / 60)).padStart(2, '0');
+  const initSec = String((lockoutRemainingSeconds || 0) % 60).padStart(2, '0');
+%>
+
+<div class="login-page">
+  <div class="card login-card bg-white p-4 p-md-5">
+    <div class="text-center mb-4">
+      <img src="/images/logo-unand.png" alt="Logo Universitas Andalas" class="brand-logo-login mb-3" />
+      <h3 class="fw-bold text-success mb-1">Skills</h3>
+      <p class="text-muted small mb-0">
+        Sistem Informasi Inventaris Infrastruktur TI<br />
+        <strong>Universitas Andalas</strong>
+      </p>
+    </div>
+
+    <%- include('../partials/alerts') %>
+
+    <% if (isLocked) { %>
+      <div id="lockoutBanner" class="alert alert-warning border-warning-subtle small d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-lock-fill fs-5 text-warning"></i>
+        <div>
+          <div class="fw-semibold">Form login dikunci sementara</div>
+          <div>
+            Tunggu <strong id="lockoutTimer"><%= initMin %>:<%= initSec %></strong> untuk dapat menginputkan username dan password kembali.
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <form action="/login" method="POST" id="loginForm">
+      <div class="mb-3">
+        <label for="username" class="form-label fw-semibold small text-secondary">Username atau Email</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-person"></i></span>
+          <input
+            type="text"
+            class="form-control border-start-0 ps-1"
+            id="username"
+            name="username"
+            placeholder="Masukkan username atau email"
+            required
+            <%= isLocked ? 'disabled' : 'autofocus' %>
+          />
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label for="password" class="form-label fw-semibold small text-secondary">Password</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-lock"></i></span>
+          <input
+            type="password"
+            class="form-control border-start-0 ps-1"
+            id="password"
+            name="password"
+            placeholder="Masukkan password"
+            required
+            <%= isLocked ? 'disabled' : '' %>
+          />
+        </div>
+      </div>
+
+      <div class="d-grid">
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg fw-semibold rounded-3" <%= isLocked ? 'disabled' : '' %>>
+          <i class="bi bi-box-arrow-in-right me-2"></i>Masuk ke Skills
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (isLocked) { %>
+<script>
+  (function () {
+    let remaining = <%= lockoutRemainingSeconds %>;
+    const timerEl = document.getElementById('lockoutTimer');
+    const bannerEl = document.getElementById('lockoutBanner');
+    const userInput = document.getElementById('username');
+    const passInput = document.getElementById('password');
+    const submitBtn = document.getElementById('loginSubmitBtn');
+
+    const interval = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(interval);
+        userInput.disabled = false;
+        passInput.disabled = false;
+        submitBtn.disabled = false;
+        userInput.focus();
+        bannerEl.className = 'alert alert-success small mb-3';
+        bannerEl.innerHTML = '<i class="bi bi-unlock-fill me-2"></i>Waktu tunggu selesai. Silakan login kembali.';
+        return;
+      }
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+  })();
+</script>
+<% } %>
+
+<script
+  src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+  integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+  crossorigin="anonymous"
+></script>
+</body>
+</html>
