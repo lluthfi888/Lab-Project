@@ -107,7 +107,7 @@ async function index(req, res, next) {
 async function showCreate(req, res, next) {
   try {
     const currentUser = req.session.user;
-    const perangkatList = await getPerangkatWithQuota(id);
+    const perangkatList = await getPerangkatWithQuota();
     const today = getTodayDate();
 
     return res.render('transaksi/form', {
@@ -322,6 +322,14 @@ async function showEdit(req, res, next) {
       });
     }
 
+    if (transaksi.status !== 'Berlangsung') {
+      return res.status(403).render('errors/403', {
+        title: 'Akses Ditolak (403) - Skills',
+        message:
+          'Untuk kepentingan audit, transaksi yang sudah selesai atau dibatalkan terkunci dan tidak dapat diedit.',
+      });
+    }
+
     const perangkatList = await getPerangkatWithQuota(id);
 
     return res.render('transaksi/form', {
@@ -397,6 +405,15 @@ async function update(req, res, next) {
       return res.status(403).render('errors/403', {
         title: 'Akses Ditolak (403) - Skills',
         message: 'Untuk kepentingan audit, transaksi buatan User tidak dapat diedit oleh Admin.',
+      });
+    }
+
+    if (existing.status !== 'Berlangsung') {
+      await conn.rollback();
+      return res.status(403).render('errors/403', {
+        title: 'Akses Ditolak (403) - Skills',
+        message:
+          'Untuk kepentingan audit, transaksi yang sudah selesai atau dibatalkan terkunci dan tidak dapat diedit.',
       });
     }
 
@@ -683,6 +700,14 @@ async function destroy(req, res, next) {
         title: 'Akses Ditolak (403) - Skills',
         message:
           'Untuk kepentingan audit, Admin tidak diperbolehkan menghapus pengajuan atau riwayat peminjaman yang dibuat oleh User.',
+      });
+    }
+
+    if (rows[0].status !== 'Berlangsung') {
+      return res.status(403).render('errors/403', {
+        title: 'Akses Ditolak (403) - Skills',
+        message:
+          'Untuk kepentingan audit, transaksi yang sudah selesai atau dibatalkan terkunci dan tidak dapat dihapus.',
       });
     }
 

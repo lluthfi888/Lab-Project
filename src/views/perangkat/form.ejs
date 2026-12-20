@@ -4,7 +4,6 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h4 class="fw-bold text-success mb-1"><%= mode === 'edit' ? 'Edit Perangkat TI' : 'Tambah Perangkat TI Baru' %></h4>
-    <p class="text-muted mb-0">Kode perangkat dibuat otomatis dengan format <code>FAKULTAS-KATEGORI-NOMOR</code>.</p>
   </div>
   <a href="/perangkat" class="btn btn-outline-secondary">
     <i class="bi bi-arrow-left me-1"></i> Kembali
@@ -19,13 +18,6 @@
       class="row g-3"
     >
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-      <!-- Preview Kode Perangkat Otomatis -->
-      <div class="col-12">
-        <label class="form-label fw-semibold">Kode Perangkat / Aset (Otomatis oleh Sistem)</label>
-        <div id="kodePerangkatPreview" class="code-preview-box">
-          <%= mode === 'edit' ? perangkat.kode_aset : 'Pilih Kategori dan Lokasi Ruangan...' %>
-        </div>
-      </div>
 
       <div class="col-12 col-md-6">
         <label for="nama_perangkat" class="form-label fw-semibold">Nama Perangkat <span class="text-danger">*</span></label>
@@ -40,19 +32,22 @@
         />
       </div>
 
-      <!-- Kategori Dropdown + Tambah Kategori (Tanpa 'Lainnya') -->
+      <!-- Kategori Dropdown + Edit + Tambah Kategori (Tanpa 'Lainnya') -->
       <div class="col-12 col-md-6">
         <label for="kategori_id" class="form-label fw-semibold">Kategori Perangkat <span class="text-danger">*</span></label>
         <div class="input-group">
           <select id="kategori_id" name="kategori_id" class="form-select" required>
-            <option value="" data-kode="">-- Pilih Kategori --</option>
+            <option value="" data-kode="" data-nama="">-- Pilih Kategori --</option>
             <% kategoriList.forEach((kat) => { %>
-              <option value="<%= kat.id %>" data-kode="<%= kat.kode %>" <%= String(perangkat.kategori_id) === String(kat.id) ? 'selected' : '' %>>
+              <option value="<%= kat.id %>" data-kode="<%= kat.kode %>" data-nama="<%= kat.nama %>" <%= String(perangkat.kategori_id) === String(kat.id) ? 'selected' : '' %>>
                 <%= kat.nama %> (<%= kat.kode %>)
               </option>
             <% }) %>
           </select>
-          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalKategori">
+          <button type="button" class="btn btn-outline-warning" id="btnEditKategori" title="Edit Kategori Terpilih">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+          <button type="button" class="btn btn-outline-primary" id="btnAddKategori" title="Tambah Kategori Baru">
             <i class="bi bi-plus-lg"></i> Tambah Kategori
           </button>
         </div>
@@ -139,12 +134,12 @@
   </div>
 </div>
 
-<!-- Modal Tambah Kategori Baru -->
+<!-- Modal Tambah / Edit Kategori -->
 <div class="modal fade" id="modalKategori" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header bg-success text-white">
-        <h6 class="modal-title fw-bold">Tambah Kategori Perangkat Baru</h6>
+        <h6 class="modal-title fw-bold" id="modalKategoriTitle">Tambah Kategori Perangkat Baru</h6>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form id="formKategori">
@@ -152,17 +147,17 @@
           <div id="katAlert" class="alert alert-danger d-none py-2 small"></div>
           <div class="mb-3">
             <label for="katNama" class="form-label fw-semibold">Nama Kategori <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="katNama" placeholder="Contoh: Proyektor" required />
+            <input type="text" class="form-control" id="katNama" placeholder="Contoh: Proyektor" maxlength="100" required />
           </div>
           <div class="mb-2">
             <label for="katKode" class="form-label fw-semibold">Singkatan / Kode <span class="text-danger">*</span></label>
             <input type="text" class="form-control text-uppercase" id="katKode" placeholder="Contoh: PRJ" maxlength="20" required />
-            <div class="form-text">Dipakai otomatis pada kode perangkat (contoh: FTI-PRJ-001).</div>
+            <div class="form-text" id="katKodeHelp">Dipakai otomatis pada kode perangkat (contoh: FTI-PRJ-001).</div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Kategori</button>
+          <button type="submit" class="btn btn-primary" id="katSubmitBtn">Simpan Kategori</button>
         </div>
       </form>
     </div>
@@ -240,54 +235,107 @@
   (function () {
     const katSelect = document.getElementById('kategori_id');
     const ruangSelect = document.getElementById('ruangan_id');
-    const previewEl = document.getElementById('kodePerangkatPreview');
+    const btnEditKat = document.getElementById('btnEditKategori');
+    const btnAddKat = document.getElementById('btnAddKategori');
+    const modalKatEl = document.getElementById('modalKategori');
+    const modalKatTitle = document.getElementById('modalKategoriTitle');
+    const katNamaInput = document.getElementById('katNama');
+    const katKodeInput = document.getElementById('katKode');
+    const katKodeHelp = document.getElementById('katKodeHelp');
+    const katSubmitBtn = document.getElementById('katSubmitBtn');
+    const katAlert = document.getElementById('katAlert');
 
-    function updatePreview() {
-      const fk = ruangSelect.selectedOptions[0]?.dataset?.fakultas || '';
-      const kt = katSelect.selectedOptions[0]?.dataset?.kode || '';
-      if (fk && kt) {
-        previewEl.textContent = `${fk}-${kt}-XXX (Nomor urut otomatis)`;
-      } else {
-        previewEl.textContent = 'Pilih Kategori dan Lokasi Ruangan...';
-      }
+    let katMode = 'create';
+    let editingKatId = null;
+
+    function syncEditKatButton() {
+      btnEditKat.disabled = !katSelect.value;
     }
 
-    katSelect.addEventListener('change', updatePreview);
-    ruangSelect.addEventListener('change', updatePreview);
+    function openKatModal(mode) {
+      katMode = mode;
+      katAlert.classList.add('d-none');
 
-    // AJAX Tambah Kategori
+      if (mode === 'edit') {
+        const selectedOpt = katSelect.selectedOptions[0];
+        if (!selectedOpt || !selectedOpt.value) return;
+        editingKatId = selectedOpt.value;
+        modalKatTitle.textContent = 'Edit Kategori Perangkat';
+        katSubmitBtn.textContent = 'Simpan Perubahan';
+        katNamaInput.value = selectedOpt.dataset.nama || '';
+        katKodeInput.value = selectedOpt.dataset.kode || '';
+        katKodeHelp.textContent = 'Perubahan singkatan/kode akan berlaku untuk kode perangkat baru berikutnya.';
+      } else {
+        editingKatId = null;
+        modalKatTitle.textContent = 'Tambah Kategori Perangkat Baru';
+        katSubmitBtn.textContent = 'Simpan Kategori';
+        katNamaInput.value = '';
+        katKodeInput.value = '';
+        katKodeHelp.textContent = 'Dipakai otomatis pada kode perangkat (contoh: FTI-PRJ-001).';
+      }
+
+      bootstrap.Modal.getOrCreateInstance(modalKatEl).show();
+    }
+
+    btnAddKat.addEventListener('click', () => openKatModal('create'));
+    btnEditKat.addEventListener('click', () => openKatModal('edit'));
+    katSelect.addEventListener('change', syncEditKatButton);
+    syncEditKatButton();
+
+    // AJAX Tambah / Edit Kategori
     document.getElementById('formKategori').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const alertEl = document.getElementById('katAlert');
-      alertEl.classList.add('d-none');
+      katAlert.classList.add('d-none');
 
-      const res = await fetch('/api/master/kategori', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': '<%= csrfToken %>',
-        },
-        body: JSON.stringify({
-          nama: document.getElementById('katNama').value,
-          kode: document.getElementById('katKode').value,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        alertEl.textContent = json.error || 'Gagal menyimpan kategori.';
-        alertEl.classList.remove('d-none');
-        return;
+      const isEdit = katMode === 'edit' && editingKatId;
+      const endpoint = isEdit ? `/api/master/kategori/${editingKatId}` : '/api/master/kategori';
+      const method = isEdit ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(endpoint, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': '<%= csrfToken %>',
+          },
+          body: JSON.stringify({
+            nama: katNamaInput.value,
+            kode: katKodeInput.value,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          katAlert.textContent = json.error || 'Gagal menyimpan kategori.';
+          katAlert.classList.remove('d-none');
+          return;
+        }
+
+        if (isEdit) {
+          const targetOpt = Array.from(katSelect.options).find(
+            (opt) => String(opt.value) === String(json.data.id)
+          );
+          if (targetOpt) {
+            targetOpt.dataset.kode = json.data.kode;
+            targetOpt.dataset.nama = json.data.nama;
+            targetOpt.textContent = `${json.data.nama} (${json.data.kode})`;
+            targetOpt.selected = true;
+          }
+        } else {
+          const opt = document.createElement('option');
+          opt.value = json.data.id;
+          opt.dataset.kode = json.data.kode;
+          opt.dataset.nama = json.data.nama;
+          opt.textContent = `${json.data.nama} (${json.data.kode})`;
+          opt.selected = true;
+          katSelect.appendChild(opt);
+        }
+
+        syncEditKatButton();
+        bootstrap.Modal.getOrCreateInstance(modalKatEl).hide();
+      } catch (err) {
+        katAlert.textContent = 'Terjadi kesalahan jaringan.';
+        katAlert.classList.remove('d-none');
       }
-      const opt = document.createElement('option');
-      opt.value = json.data.id;
-      opt.dataset.kode = json.data.kode;
-      opt.textContent = `${json.data.nama} (${json.data.kode})`;
-      opt.selected = true;
-      katSelect.appendChild(opt);
-      updatePreview();
-      document.getElementById('katNama').value = '';
-      document.getElementById('katKode').value = '';
-      bootstrap.Modal.getInstance(document.getElementById('modalKategori')).hide();
     });
 
     // AJAX Tambah Lokasi Ruangan
@@ -296,36 +344,40 @@
       const alertEl = document.getElementById('ruangAlert');
       alertEl.classList.add('d-none');
 
-      const res = await fetch('/api/master/ruangan', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': '<%= csrfToken %>',
-        },
-        body: JSON.stringify({
-          fakultas_id: document.getElementById('mrFakultas').value,
-          jenis_ruangan_id: document.getElementById('mrJenis').value,
-          departemen_id: document.getElementById('mrDept').value,
-          lantai_id: document.getElementById('mrLantai').value,
-          nama_ruangan: document.getElementById('mrNama').value,
-          penanggung_jawab: document.getElementById('mrPic').value,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        alertEl.textContent = json.error || 'Gagal menyimpan lokasi ruangan.';
+      try {
+        const res = await fetch('/api/master/ruangan', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': '<%= csrfToken %>',
+          },
+          body: JSON.stringify({
+            fakultas_id: document.getElementById('mrFakultas').value,
+            jenis_ruangan_id: document.getElementById('mrJenis').value,
+            departemen_id: document.getElementById('mrDept').value,
+            lantai_id: document.getElementById('mrLantai').value,
+            nama_ruangan: document.getElementById('mrNama').value,
+            penanggung_jawab: document.getElementById('mrPic').value,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          alertEl.textContent = json.error || 'Gagal menyimpan lokasi ruangan.';
+          alertEl.classList.remove('d-none');
+          return;
+        }
+        const opt = document.createElement('option');
+        opt.value = json.data.id;
+        opt.dataset.fakultas = json.data.fakultas_kode;
+        opt.textContent = `${json.data.kode_ruangan} - ${json.data.nama_ruangan} (${json.data.fakultas_kode})`;
+        opt.selected = true;
+        ruangSelect.appendChild(opt);
+        document.getElementById('formRuanganBaru').reset();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRuangan')).hide();
+      } catch (err) {
+        alertEl.textContent = 'Terjadi kesalahan jaringan.';
         alertEl.classList.remove('d-none');
-        return;
       }
-      const opt = document.createElement('option');
-      opt.value = json.data.id;
-      opt.dataset.fakultas = json.data.fakultas_kode;
-      opt.textContent = `${json.data.kode_ruangan} - ${json.data.nama_ruangan} (${json.data.fakultas_kode})`;
-      opt.selected = true;
-      ruangSelect.appendChild(opt);
-      updatePreview();
-      document.getElementById('formRuanganBaru').reset();
-      bootstrap.Modal.getInstance(document.getElementById('modalRuangan')).hide();
     });
   })();
 </script>

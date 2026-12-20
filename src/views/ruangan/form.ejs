@@ -4,7 +4,6 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h4 class="fw-bold text-success mb-1"><%= mode === 'edit' ? 'Edit Lokasi & Ruangan TI' : 'Tambah Lokasi & Ruangan TI Baru' %></h4>
-    <p class="text-muted mb-0">Kode ruangan dibuat otomatis dengan format <code>FAKULTAS-JENIS-DEPARTEMEN-NOMOR</code>.</p>
   </div>
   <a href="/ruangan" class="btn btn-outline-secondary">
     <i class="bi bi-arrow-left me-1"></i> Kembali
@@ -19,81 +18,86 @@
       class="row g-3"
     >
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-      <!-- Preview Kode Ruangan Otomatis -->
-      <div class="col-12">
-        <label class="form-label fw-semibold">Kode Ruangan (Otomatis oleh Sistem)</label>
-        <div id="kodeRuanganPreview" class="code-preview-box">
-          <%= mode === 'edit' ? ruangan.kode_ruangan : 'Pilih Fakultas, Jenis Ruangan, dan Departemen...' %>
-        </div>
-      </div>
 
-      <!-- Fakultas Dropdown + Tambah -->
+      <!-- Fakultas Dropdown + Edit + Tambah -->
       <div class="col-12 col-md-6">
         <label for="fakultas_id" class="form-label fw-semibold">Fakultas / Unit <span class="text-danger">*</span></label>
         <div class="input-group">
           <select id="fakultas_id" name="fakultas_id" class="form-select" required>
-            <option value="" data-kode="">-- Pilih Fakultas / Unit --</option>
+            <option value="" data-kode="" data-nama="">-- Pilih Fakultas / Unit --</option>
             <% fakultasList.forEach((f) => { %>
-              <option value="<%= f.id %>" data-kode="<%= f.kode %>" <%= String(ruangan.fakultas_id) === String(f.id) ? 'selected' : '' %>>
+              <option value="<%= f.id %>" data-kode="<%= f.kode %>" data-nama="<%= f.nama %>" <%= String(ruangan.fakultas_id) === String(f.id) ? 'selected' : '' %>>
                 <%= f.kode %> - <%= f.nama %>
               </option>
             <% }) %>
           </select>
-          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalMaster" data-master-type="fakultas" title="Tambah Fakultas Baru">
+          <button type="button" class="btn btn-outline-warning btn-edit-master" data-master-type="fakultas" title="Edit Fakultas / Unit Terpilih">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+          <button type="button" class="btn btn-outline-primary btn-add-master" data-master-type="fakultas" title="Tambah Fakultas Baru">
             <i class="bi bi-plus-lg"></i> Tambah
           </button>
         </div>
       </div>
 
-      <!-- Jenis Ruangan Dropdown + Tambah -->
+      <!-- Jenis Ruangan Dropdown + Edit + Tambah -->
       <div class="col-12 col-md-6">
         <label for="jenis_ruangan_id" class="form-label fw-semibold">Jenis Ruangan <span class="text-danger">*</span></label>
         <div class="input-group">
           <select id="jenis_ruangan_id" name="jenis_ruangan_id" class="form-select" required>
-            <option value="" data-kode="">-- Pilih Jenis Ruangan --</option>
+            <option value="" data-kode="" data-nama="">-- Pilih Jenis Ruangan --</option>
             <% jenisRuanganList.forEach((jr) => { %>
-              <option value="<%= jr.id %>" data-kode="<%= jr.kode %>" <%= String(ruangan.jenis_ruangan_id) === String(jr.id) ? 'selected' : '' %>>
+              <option value="<%= jr.id %>" data-kode="<%= jr.kode %>" data-nama="<%= jr.nama %>" <%= String(ruangan.jenis_ruangan_id) === String(jr.id) ? 'selected' : '' %>>
                 <%= jr.kode %> - <%= jr.nama %>
               </option>
             <% }) %>
           </select>
-          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalMaster" data-master-type="jenis-ruangan" title="Tambah Jenis Ruangan Baru">
+          <button type="button" class="btn btn-outline-warning btn-edit-master" data-master-type="jenis-ruangan" title="Edit Jenis Ruangan Terpilih">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+          <button type="button" class="btn btn-outline-primary btn-add-master" data-master-type="jenis-ruangan" title="Tambah Jenis Ruangan Baru">
             <i class="bi bi-plus-lg"></i> Tambah
           </button>
         </div>
       </div>
 
-      <!-- Departemen Dropdown + Tambah -->
+      <!-- Departemen Dropdown + Edit + Tambah -->
       <div class="col-12 col-md-6">
         <label for="departemen_id" class="form-label fw-semibold">Departemen / Unit <span class="text-danger">*</span></label>
         <div class="input-group">
           <select id="departemen_id" name="departemen_id" class="form-select" required>
-            <option value="" data-kode="">-- Pilih Departemen --</option>
+            <option value="" data-kode="" data-nama="">-- Pilih Departemen --</option>
             <% departemenList.forEach((d) => { %>
-              <option value="<%= d.id %>" data-kode="<%= d.kode %>" <%= String(ruangan.departemen_id) === String(d.id) ? 'selected' : '' %>>
+              <option value="<%= d.id %>" data-kode="<%= d.kode %>" data-nama="<%= d.nama %>" <%= String(ruangan.departemen_id) === String(d.id) ? 'selected' : '' %>>
                 <%= d.kode %> - <%= d.nama %>
               </option>
             <% }) %>
           </select>
-          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalMaster" data-master-type="departemen" title="Tambah Departemen Baru">
+          <button type="button" class="btn btn-outline-warning btn-edit-master" data-master-type="departemen" title="Edit Departemen Terpilih">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+          <button type="button" class="btn btn-outline-primary btn-add-master" data-master-type="departemen" title="Tambah Departemen Baru">
             <i class="bi bi-plus-lg"></i> Tambah
           </button>
         </div>
       </div>
 
-      <!-- Lantai Dropdown + Tambah -->
+      <!-- Lantai Dropdown + Edit + Tambah -->
       <div class="col-12 col-md-6">
         <label for="lantai_id" class="form-label fw-semibold">Lantai <span class="text-danger">*</span></label>
         <div class="input-group">
           <select id="lantai_id" name="lantai_id" class="form-select" required>
-            <option value="">-- Pilih Lantai --</option>
+            <option value="" data-nama="">-- Pilih Lantai --</option>
             <% lantaiList.forEach((l) => { %>
-              <option value="<%= l.id %>" <%= String(ruangan.lantai_id) === String(l.id) ? 'selected' : '' %>>
+              <option value="<%= l.id %>" data-nama="<%= l.nama %>" <%= String(ruangan.lantai_id) === String(l.id) ? 'selected' : '' %>>
                 <%= l.nama %>
               </option>
             <% }) %>
           </select>
-          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalMaster" data-master-type="lantai" title="Tambah Lantai Baru">
+          <button type="button" class="btn btn-outline-warning btn-edit-master" data-master-type="lantai" title="Edit Lantai Terpilih">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+          <button type="button" class="btn btn-outline-primary btn-add-master" data-master-type="lantai" title="Tambah Lantai Baru">
             <i class="bi bi-plus-lg"></i> Tambah
           </button>
         </div>
@@ -137,7 +141,7 @@
   </div>
 </div>
 
-<!-- Modal Tambah Data Master Dinamis -->
+<!-- Modal Tambah / Edit Data Master Dinamis -->
 <div class="modal fade" id="modalMaster" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -151,7 +155,7 @@
           <div class="mb-3" id="masterKodeGroup">
             <label for="masterKode" class="form-label fw-semibold">Singkatan / Kode <span class="text-danger">*</span></label>
             <input type="text" class="form-control text-uppercase" id="masterKode" placeholder="Contoh: FK / LAB / SI" maxlength="20" />
-            <div class="form-text">Digunakan untuk pengkodean otomatis ruangan.</div>
+            <div class="form-text" id="masterKodeHelp">Digunakan untuk pengkodean otomatis ruangan.</div>
           </div>
           <div class="mb-2">
             <label for="masterNama" class="form-label fw-semibold">Nama <span class="text-danger">*</span></label>
@@ -160,7 +164,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan</button>
+          <button type="submit" class="btn btn-primary" id="masterSubmitBtn">Simpan</button>
         </div>
       </form>
     </div>
@@ -173,63 +177,132 @@
     const jenisSelect = document.getElementById('jenis_ruangan_id');
     const deptSelect = document.getElementById('departemen_id');
     const lantaiSelect = document.getElementById('lantai_id');
-    const previewEl = document.getElementById('kodeRuanganPreview');
-
-    function updatePreview() {
-      const fk = fakSelect.selectedOptions[0]?.dataset?.kode || '';
-      const jr = jenisSelect.selectedOptions[0]?.dataset?.kode || '';
-      const dp = deptSelect.selectedOptions[0]?.dataset?.kode || '';
-      if (fk && jr && dp) {
-        previewEl.textContent = `${fk}-${jr}-${dp}-XX (Nomor urut otomatis)`;
-      } else {
-        previewEl.textContent = 'Pilih Fakultas, Jenis Ruangan, dan Departemen...';
-      }
-    }
-
-    fakSelect.addEventListener('change', updatePreview);
-    jenisSelect.addEventListener('change', updatePreview);
-    deptSelect.addEventListener('change', updatePreview);
 
     const modalEl = document.getElementById('modalMaster');
     const formMaster = document.getElementById('formMaster');
     const titleEl = document.getElementById('modalMasterTitle');
     const kodeGroup = document.getElementById('masterKodeGroup');
     const kodeInput = document.getElementById('masterKode');
+    const kodeHelp = document.getElementById('masterKodeHelp');
     const namaInput = document.getElementById('masterNama');
+    const submitBtn = document.getElementById('masterSubmitBtn');
     const alertEl = document.getElementById('masterAlert');
 
     const configMap = {
-      fakultas: { title: 'Tambah Fakultas / Unit Baru', url: '/api/master/fakultas', select: fakSelect, needsKode: true },
-      'jenis-ruangan': { title: 'Tambah Jenis Ruangan Baru', url: '/api/master/jenis-ruangan', select: jenisSelect, needsKode: true },
-      departemen: { title: 'Tambah Departemen / Unit Baru', url: '/api/master/departemen', select: deptSelect, needsKode: true },
-      lantai: { title: 'Tambah Lantai Baru', url: '/api/master/lantai', select: lantaiSelect, needsKode: false },
+      fakultas: {
+        addTitle: 'Tambah Fakultas / Unit Baru',
+        editTitle: 'Edit Fakultas / Unit',
+        url: '/api/master/fakultas',
+        select: fakSelect,
+        needsKode: true,
+        maxNama: 150,
+      },
+      'jenis-ruangan': {
+        addTitle: 'Tambah Jenis Ruangan Baru',
+        editTitle: 'Edit Jenis Ruangan',
+        url: '/api/master/jenis-ruangan',
+        select: jenisSelect,
+        needsKode: true,
+        maxNama: 100,
+      },
+      departemen: {
+        addTitle: 'Tambah Departemen / Unit Baru',
+        editTitle: 'Edit Departemen / Unit',
+        url: '/api/master/departemen',
+        select: deptSelect,
+        needsKode: true,
+        maxNama: 150,
+      },
+      lantai: {
+        addTitle: 'Tambah Lantai Baru',
+        editTitle: 'Edit Lantai',
+        url: '/api/master/lantai',
+        select: lantaiSelect,
+        needsKode: false,
+        maxNama: 50,
+      },
     };
 
     let activeType = null;
+    let activeMode = 'create';
+    let editingId = null;
 
-    modalEl.addEventListener('show.bs.modal', (ev) => {
-      activeType = ev.relatedTarget.getAttribute('data-master-type');
+    function syncEditButtons() {
+      document.querySelectorAll('.btn-edit-master').forEach((btn) => {
+        const type = btn.getAttribute('data-master-type');
+        const cfg = configMap[type];
+        btn.disabled = !cfg || !cfg.select.value;
+      });
+    }
+
+    function openMasterModal(type, mode) {
+      activeType = type;
+      activeMode = mode;
       const cfg = configMap[activeType];
-      titleEl.textContent = cfg.title;
+      if (!cfg) return;
+
+      alertEl.classList.add('d-none');
       kodeGroup.classList.toggle('d-none', !cfg.needsKode);
       kodeInput.required = cfg.needsKode;
-      kodeInput.value = '';
-      namaInput.value = '';
-      alertEl.classList.add('d-none');
+      namaInput.maxLength = cfg.maxNama;
+
+      if (mode === 'edit') {
+        const selectedOpt = cfg.select.selectedOptions[0];
+        if (!selectedOpt || !selectedOpt.value) return;
+        editingId = selectedOpt.value;
+        titleEl.textContent = cfg.editTitle;
+        submitBtn.textContent = 'Simpan Perubahan';
+        kodeInput.value = cfg.needsKode ? (selectedOpt.dataset.kode || '') : '';
+        namaInput.value = selectedOpt.dataset.nama || '';
+        kodeHelp.textContent = 'Perubahan singkatan/kode akan berlaku untuk kode ruangan/aset baru berikutnya.';
+      } else {
+        editingId = null;
+        titleEl.textContent = cfg.addTitle;
+        submitBtn.textContent = 'Simpan';
+        kodeInput.value = '';
+        namaInput.value = '';
+        kodeHelp.textContent = 'Digunakan untuk pengkodean otomatis ruangan.';
+      }
+
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    document.querySelectorAll('.btn-add-master').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openMasterModal(btn.getAttribute('data-master-type'), 'create');
+      });
     });
+
+    document.querySelectorAll('.btn-edit-master').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openMasterModal(btn.getAttribute('data-master-type'), 'edit');
+      });
+    });
+
+    [fakSelect, jenisSelect, deptSelect, lantaiSelect].forEach((sel) => {
+      sel.addEventListener('change', syncEditButtons);
+    });
+
+    syncEditButtons();
 
     formMaster.addEventListener('submit', async (e) => {
       e.preventDefault();
       const cfg = configMap[activeType];
+      if (!cfg) return;
+
       alertEl.classList.add('d-none');
 
       const payload = cfg.needsKode
         ? { kode: kodeInput.value, nama: namaInput.value }
         : { nama: namaInput.value };
 
+      const isEdit = activeMode === 'edit' && editingId;
+      const endpoint = isEdit ? `${cfg.url}/${editingId}` : cfg.url;
+      const method = isEdit ? 'PUT' : 'POST';
+
       try {
-        const res = await fetch(cfg.url, {
-          method: 'POST',
+        const res = await fetch(endpoint, {
+          method,
           headers: {
             'Content-Type': 'application/json',
             'X-CSRF-Token': '<%= csrfToken %>',
@@ -242,18 +315,37 @@
           alertEl.classList.remove('d-none');
           return;
         }
-        const opt = document.createElement('option');
-        opt.value = json.data.id;
-        if (cfg.needsKode) {
-          opt.dataset.kode = json.data.kode;
-          opt.textContent = `${json.data.kode} - ${json.data.nama}`;
+
+        if (isEdit) {
+          const targetOpt = Array.from(cfg.select.options).find(
+            (opt) => String(opt.value) === String(json.data.id)
+          );
+          if (targetOpt) {
+            targetOpt.dataset.nama = json.data.nama;
+            if (cfg.needsKode) {
+              targetOpt.dataset.kode = json.data.kode;
+              targetOpt.textContent = `${json.data.kode} - ${json.data.nama}`;
+            } else {
+              targetOpt.textContent = json.data.nama;
+            }
+            targetOpt.selected = true;
+          }
         } else {
-          opt.textContent = json.data.nama;
+          const opt = document.createElement('option');
+          opt.value = json.data.id;
+          opt.dataset.nama = json.data.nama;
+          if (cfg.needsKode) {
+            opt.dataset.kode = json.data.kode;
+            opt.textContent = `${json.data.kode} - ${json.data.nama}`;
+          } else {
+            opt.textContent = json.data.nama;
+          }
+          opt.selected = true;
+          cfg.select.appendChild(opt);
         }
-        opt.selected = true;
-        cfg.select.appendChild(opt);
-        updatePreview();
-        bootstrap.Modal.getInstance(modalEl).hide();
+
+        syncEditButtons();
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
       } catch (err) {
         alertEl.textContent = 'Terjadi kesalahan jaringan.';
         alertEl.classList.remove('d-none');

@@ -193,7 +193,7 @@
                         </span>
                       <% } %>
                     <% } else { %>
-                      <!-- Transaksi dibuat oleh Admin sendiri: boleh Selesai cepat, Edit & Hapus -->
+                      <!-- Transaksi dibuat oleh Admin sendiri: hanya dapat dikelola selama masih Berlangsung -->
                       <% if (trx.status === 'Berlangsung') { %>
                         <% if (trx.jenis_aktivitas === 'Pemeliharaan') { %>
                           <button
@@ -215,21 +215,25 @@
                             </button>
                           </form>
                         <% } %>
+                        <a href="/transaksi/<%= trx.id %>/edit" class="btn btn-sm btn-outline-warning" title="Edit">
+                          <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <form
+                          action="/transaksi/<%= trx.id %>/hapus"
+                          method="POST"
+                          class="d-inline"
+                          onsubmit="return confirm('Yakin ingin menghapus transaksi buatan Admin ini?');"
+                        >
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        </form>
+                      <% } else { %>
+                        <span class="badge bg-light text-muted border" title="Terkunci untuk kepentingan audit">
+                          <i class="bi bi-lock-fill me-1"></i>Audit
+                        </span>
                       <% } %>
-                      <a href="/transaksi/<%= trx.id %>/edit" class="btn btn-sm btn-outline-warning" title="Edit">
-                        <i class="bi bi-pencil-square"></i>
-                      </a>
-                      <form
-                        action="/transaksi/<%= trx.id %>/hapus"
-                        method="POST"
-                        class="d-inline"
-                        onsubmit="return confirm('Yakin ingin menghapus transaksi buatan Admin ini?');"
-                      >
-                        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      </form>
                     <% } %>
                   <% } else { %>
                     <!-- Aksi User: TIDAK ADA Edit. Hanya Batalkan jika Diajukan, atau Hapus Riwayat jika sudah final -->
