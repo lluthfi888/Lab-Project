@@ -18,6 +18,7 @@
       method="POST"
       class="row g-3"
     >
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <!-- Preview Kode Perangkat Otomatis -->
       <div class="col-12">
         <label class="form-label fw-semibold">Kode Perangkat / Aset (Otomatis oleh Sistem)</label>
@@ -96,6 +97,7 @@
           id="kuota"
           name="kuota"
           min="1"
+          step="1"
           value="<%= perangkat.kuota %>"
           required
         />
@@ -261,7 +263,10 @@
 
       const res = await fetch('/api/master/kategori', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': '<%= csrfToken %>',
+        },
         body: JSON.stringify({
           nama: document.getElementById('katNama').value,
           kode: document.getElementById('katKode').value,
@@ -293,7 +298,10 @@
 
       const res = await fetch('/api/master/ruangan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': '<%= csrfToken %>',
+        },
         body: JSON.stringify({
           fakultas_id: document.getElementById('mrFakultas').value,
           jenis_ruangan_id: document.getElementById('mrJenis').value,

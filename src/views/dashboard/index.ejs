@@ -97,10 +97,12 @@
     <div class="card kpi-card h-100">
       <div class="card-body p-4 d-flex align-items-start justify-content-between">
         <div>
-          <div class="text-muted small fw-semibold mb-1">Menunggu Persetujuan</div>
+          <div class="text-muted small fw-semibold mb-1">
+            <%= currentUser.role === 'admin' ? 'Menunggu Persetujuan' : 'Pengajuan Saya Menunggu' %>
+          </div>
           <div class="fs-2 fw-bold text-dark lh-1 mb-2"><%= stats.pengajuanMenunggu %></div>
           <a href="/transaksi?status=Diajukan" class="small text-success text-decoration-none fw-medium">
-            Tinjau antrean <i class="bi bi-arrow-right-short"></i>
+            <%= currentUser.role === 'admin' ? 'Tinjau antrean' : 'Lihat pengajuan' %> <i class="bi bi-arrow-right-short"></i>
           </a>
         </div>
         <div class="kpi-icon">
@@ -244,8 +246,16 @@
                         else if (trx.status === 'Berlangsung') badgeClass = 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
                         else if (trx.status === 'Selesai') badgeClass = 'bg-success-subtle text-success border border-success-subtle';
                         else if (trx.status === 'Dibatalkan' || trx.status === 'Ditolak') badgeClass = 'bg-danger-subtle text-danger border border-danger-subtle';
+                        const hariTerlambat = trx.jenis_aktivitas === 'Peminjaman' ? hitungHariTerlambat(trx.tanggal_selesai, trx.status) : 0;
                       %>
                       <span class="badge rounded-pill <%= badgeClass %> px-2 py-1"><%= trx.status %></span>
+                      <% if (hariTerlambat > 0) { %>
+                        <div class="mt-1">
+                          <span class="badge rounded-pill bg-danger px-2 py-1">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Terlambat <%= hariTerlambat %> hari
+                          </span>
+                        </div>
+                      <% } %>
                     </td>
                   </tr>
                 <% }) %>

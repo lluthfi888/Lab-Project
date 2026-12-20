@@ -97,9 +97,23 @@
                 <td>
                   <div class="fw-medium"><%= trx.nama_peminjam_teknisi %></div>
                   <% if (trx.keterangan) { %>
-                    <small class="text-muted d-inline-block text-truncate" style="max-width: 220px;" title="<%= trx.keterangan %>">
-                      <%= trx.keterangan %>
-                    </small>
+                    <%
+                      const ketStr = String(trx.keterangan);
+                      const marker = '[Alasan Penolakan]:';
+                      const markerIdx = ketStr.indexOf(marker);
+                      const ketUtama = markerIdx >= 0 ? ketStr.slice(0, markerIdx).trim() : ketStr;
+                      const alasanTolak = markerIdx >= 0 ? ketStr.slice(markerIdx + marker.length).trim() : '';
+                    %>
+                    <% if (ketUtama) { %>
+                      <small class="text-muted d-inline-block text-truncate" style="max-width: 220px;" title="<%= ketUtama %>">
+                        <%= ketUtama %>
+                      </small>
+                    <% } %>
+                    <% if (alasanTolak) { %>
+                      <div class="small text-danger mt-1" style="max-width: 240px;">
+                        <i class="bi bi-x-circle me-1"></i><strong>Ditolak:</strong> <%= alasanTolak %>
+                      </div>
+                    <% } %>
                   <% } %>
                   <% if (currentUser.role === 'admin' && trx.hidden_by_user) { %>
                     <div>
@@ -134,30 +148,41 @@
                     else if (trx.status === 'Berlangsung') stClass = 'bg-warning text-dark';
                     else if (trx.status === 'Selesai') stClass = 'bg-success';
                     else if (trx.status === 'Dibatalkan' || trx.status === 'Ditolak') stClass = 'bg-danger';
+                    const hariTerlambat = trx.jenis_aktivitas === 'Peminjaman' ? hitungHariTerlambat(trx.tanggal_selesai, trx.status) : 0;
                   %>
                   <span class="badge <%= stClass %>"><%= trx.status %></span>
+                  <% if (hariTerlambat > 0) { %>
+                    <div class="mt-1">
+                      <span class="badge bg-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Terlambat <%= hariTerlambat %> hari
+                      </span>
+                    </div>
+                  <% } %>
                 </td>
                 <td class="text-end pe-3 text-nowrap">
                   <% if (currentUser.role === 'admin') { %>
                     <% if (trx.pembuat_role === 'user') { %>
                       <% if (trx.status === 'Diajukan') { %>
                         <form action="/transaksi/<%= trx.id %>/setujui" method="POST" class="d-inline">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                           <button type="submit" class="btn btn-sm btn-success" title="Setujui Pengajuan">
                             <i class="bi bi-check-lg"></i> Setujui
                           </button>
                         </form>
-                        <form
-                          action="/transaksi/<%= trx.id %>/tolak"
-                          method="POST"
-                          class="d-inline"
-                          onsubmit="return confirm('Tolak pengajuan peminjaman ini?');"
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          title="Tolak Pengajuan"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalTolak"
+                          data-trx-id="<%= trx.id %>"
+                          data-trx-info="<%= trx.nama_perangkat %> - <%= trx.nama_peminjam_teknisi %>"
                         >
-                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Tolak Pengajuan">
-                            <i class="bi bi-x-lg"></i> Tolak
-                          </button>
-                        </form>
+                          <i class="bi bi-x-lg"></i> Tolak
+                        </button>
                       <% } else if (trx.status === 'Berlangsung') { %>
                         <form action="/transaksi/<%= trx.id %>/selesai" method="POST" class="d-inline">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                           <button type="submit" class="btn btn-sm btn-outline-success" title="Tandai Selesai / Dikembalikan">
                             <i class="bi bi-check2-circle"></i> Selesai
                           </button>
@@ -168,7 +193,29 @@
                         </span>
                       <% } %>
                     <% } else { %>
-                      <!-- Transaksi dibuat oleh Admin sendiri: boleh Edit & Hapus -->
+                      <!-- Transaksi dibuat oleh Admin sendiri: boleh Selesai cepat, Edit & Hapus -->
+                      <% if (trx.status === 'Berlangsung') { %>
+                        <% if (trx.jenis_aktivitas === 'Pemeliharaan') { %>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-success"
+                            title="Tandai Selesai Pemeliharaan"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalSelesaiPemeliharaan"
+                            data-trx-id="<%= trx.id %>"
+                            data-trx-info="<%= trx.nama_perangkat %>"
+                          >
+                            <i class="bi bi-check2-circle"></i> Selesai
+                          </button>
+                        <% } else { %>
+                          <form action="/transaksi/<%= trx.id %>/selesai" method="POST" class="d-inline">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Tandai Selesai">
+                              <i class="bi bi-check2-circle"></i> Selesai
+                            </button>
+                          </form>
+                        <% } %>
+                      <% } %>
                       <a href="/transaksi/<%= trx.id %>/edit" class="btn btn-sm btn-outline-warning" title="Edit">
                         <i class="bi bi-pencil-square"></i>
                       </a>
@@ -178,6 +225,7 @@
                         class="d-inline"
                         onsubmit="return confirm('Yakin ingin menghapus transaksi buatan Admin ini?');"
                       >
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
                           <i class="bi bi-trash"></i>
                         </button>
@@ -192,6 +240,7 @@
                         class="d-inline"
                         onsubmit="return confirm('Batalkan pengajuan peminjaman ini?');"
                       >
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                         <button type="submit" class="btn btn-sm btn-outline-danger">
                           <i class="bi bi-x-circle me-1"></i>Batalkan
                         </button>
@@ -205,6 +254,7 @@
                         class="d-inline"
                         onsubmit="return confirm('Hapus dari daftar riwayat Anda? (Arsip resmi tetap tersimpan di Admin)');"
                       >
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                         <button type="submit" class="btn btn-sm btn-outline-secondary" title="Hapus dari Riwayat Saya">
                           <i class="bi bi-trash"></i> Hapus Riwayat
                         </button>
@@ -220,5 +270,109 @@
     </div>
   </div>
 </div>
+
+<% if (currentUser.role === 'admin') { %>
+<!-- Modal Tolak Pengajuan dengan Alasan -->
+<div class="modal fade" id="modalTolak" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h6 class="modal-title fw-bold"><i class="bi bi-x-circle me-2"></i>Tolak Pengajuan Peminjaman</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formTolak" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="modal-body">
+          <p class="small text-muted mb-2" id="tolakTrxInfo"></p>
+          <div class="mb-2">
+            <label for="alasan_penolakan" class="form-label fw-semibold">
+              Alasan Penolakan <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="alasan_penolakan"
+              name="alasan_penolakan"
+              rows="3"
+              maxlength="500"
+              class="form-control"
+              placeholder="Contoh: Jadwal bentrok dengan kegiatan lab fakultas..."
+              required
+            ></textarea>
+            <div class="form-text">Alasan ini akan tampil pada daftar peminjaman User.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Selesai Pemeliharaan (Opsi Sinkronisasi Kondisi) -->
+<div class="modal fade" id="modalSelesaiPemeliharaan" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h6 class="modal-title fw-bold"><i class="bi bi-check2-circle me-2"></i>Selesaikan Pemeliharaan</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formSelesaiPemeliharaan" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="modal-body">
+          <p class="small text-muted mb-3" id="selesaiPemeliharaanInfo"></p>
+          <div class="form-check p-3 rounded-3 border bg-light">
+            <input
+              class="form-check-input ms-0 me-2"
+              type="checkbox"
+              id="modalSyncKondisi"
+              name="sync_kondisi"
+              value="1"
+              checked
+            />
+            <label class="form-check-label fw-medium" for="modalSyncKondisi">
+              Otomatis kembalikan kondisi perangkat menjadi <strong>Baik</strong>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-success">Tandai Selesai</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modalTolakEl = document.getElementById('modalTolak');
+    if (modalTolakEl) {
+      modalTolakEl.addEventListener('show.bs.modal', (ev) => {
+        const btn = ev.relatedTarget;
+        const trxId = btn.getAttribute('data-trx-id');
+        const trxInfo = btn.getAttribute('data-trx-info') || '';
+        document.getElementById('formTolak').action = `/transaksi/${trxId}/tolak`;
+        document.getElementById('tolakTrxInfo').textContent = trxInfo ? `Pengajuan: ${trxInfo}` : '';
+        document.getElementById('alasan_penolakan').value = '';
+      });
+    }
+
+    const modalSelesaiEl = document.getElementById('modalSelesaiPemeliharaan');
+    if (modalSelesaiEl) {
+      modalSelesaiEl.addEventListener('show.bs.modal', (ev) => {
+        const btn = ev.relatedTarget;
+        const trxId = btn.getAttribute('data-trx-id');
+        const trxInfo = btn.getAttribute('data-trx-info') || '';
+        document.getElementById('formSelesaiPemeliharaan').action = `/transaksi/${trxId}/selesai`;
+        document.getElementById('selesaiPemeliharaanInfo').textContent = trxInfo
+          ? `Perangkat: ${trxInfo}`
+          : '';
+        document.getElementById('modalSyncKondisi').checked = true;
+      });
+    }
+  })();
+</script>
+<% } %>
 
 <%- include('../partials/footer') %>

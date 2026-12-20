@@ -1,3 +1,15 @@
+const { getTodayDate } = require('../utils/codeGenerator');
+
+function hitungHariTerlambat(tanggalSelesai, status) {
+  if (status !== 'Berlangsung' || !tanggalSelesai) return 0;
+  const endStr = String(tanggalSelesai).split('T')[0];
+  const end = new Date(`${endStr}T00:00:00`);
+  const today = new Date(`${getTodayDate()}T00:00:00`);
+  if (Number.isNaN(end.getTime()) || Number.isNaN(today.getTime())) return 0;
+  const diffDays = Math.floor((today.getTime() - end.getTime()) / 86400000);
+  return Math.max(0, diffDays);
+}
+
 function formatTanggal(dateStr) {
   if (!dateStr) return '-';
   const parts = String(dateStr).split('T')[0].split('-');
@@ -42,6 +54,8 @@ function flashMiddleware(req, res, next) {
   res.locals.formatTanggal = formatTanggal;
   res.locals.formatTanggalWaktu = formatTanggalWaktu;
   res.locals.formatRupiah = formatRupiah;
+  res.locals.todayDate = getTodayDate();
+  res.locals.hitungHariTerlambat = hitungHariTerlambat;
 
   next();
 }

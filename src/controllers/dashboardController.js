@@ -17,9 +17,13 @@ async function index(req, res, next) {
     const [[perangkatAktifRow]] = await db.execute(
       `SELECT COUNT(DISTINCT perangkat_id) AS total FROM transaksi WHERE status = 'Berlangsung'`
     );
-    const [[pengajuanRow]] = await db.execute(
-      `SELECT COUNT(*) AS total FROM transaksi WHERE status = 'Diajukan'`
-    );
+    const [[pengajuanRow]] =
+      currentUser.role === 'admin'
+        ? await db.execute(`SELECT COUNT(*) AS total FROM transaksi WHERE status = 'Diajukan'`)
+        : await db.execute(
+            `SELECT COUNT(*) AS total FROM transaksi WHERE status = 'Diajukan' AND user_id = ?`,
+            [currentUser.id]
+          );
 
     const [kondisiRows] = await db.execute(
       `SELECT kondisi, COUNT(*) AS jumlah FROM perangkat GROUP BY kondisi`

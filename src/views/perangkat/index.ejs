@@ -140,12 +140,23 @@
                       class="d-inline"
                       onsubmit="return confirm('Yakin ingin menghapus perangkat <%= item.nama_perangkat %>?');"
                     >
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                       <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
                         <i class="bi bi-trash"></i>
                       </button>
                     </form>
                   <% } else { %>
-                    <% if (item.kuota_tersedia > 0) { %>
+                    <% const tidakLayakPinjam = ['Rusak Berat', 'Dalam Perbaikan'].includes(item.kondisi); %>
+                    <% if (tidakLayakPinjam) { %>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        disabled
+                        title="Perangkat berstatus <%= item.kondisi %> tidak dapat dipinjam"
+                      >
+                        <%= item.kondisi %>
+                      </button>
+                    <% } else if (item.kuota_tersedia > 0) { %>
                       <a href="/transaksi/tambah?perangkat_id=<%= item.id %>" class="btn btn-sm btn-primary" title="Ajukan Peminjaman">
                         <i class="bi bi-plus-circle"></i> Pinjam
                       </a>

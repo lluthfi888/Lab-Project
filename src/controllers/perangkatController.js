@@ -203,16 +203,21 @@ async function create(req, res, next) {
 
     if (
       !nama_perangkat ||
-      !kategori_id ||
+      !Number.isInteger(kategori_id) ||
+      kategori_id < 1 ||
       !spesifikasi ||
       !KONDISI_LIST.includes(kondisi) ||
-      !ruangan_id ||
-      Number.isNaN(kuota) ||
+      !Number.isInteger(ruangan_id) ||
+      ruangan_id < 1 ||
+      !Number.isInteger(kuota) ||
       kuota < 1 ||
-      Number.isNaN(harga_per_hari) ||
+      !Number.isInteger(harga_per_hari) ||
       harga_per_hari < 0
     ) {
-      req.setFlash('danger', 'Semua kolom perangkat wajib diisi dengan data yang valid (kuota minimal 1).');
+      req.setFlash(
+        'danger',
+        'Semua kolom perangkat wajib diisi dengan data yang valid (kuota & harga harus bilangan bulat, kuota minimal 1).'
+      );
       return res.redirect('/perangkat/tambah');
     }
 
@@ -279,16 +284,21 @@ async function update(req, res, next) {
 
     if (
       !nama_perangkat ||
-      !kategori_id ||
+      !Number.isInteger(kategori_id) ||
+      kategori_id < 1 ||
       !spesifikasi ||
       !KONDISI_LIST.includes(kondisi) ||
-      !ruangan_id ||
-      Number.isNaN(kuota) ||
+      !Number.isInteger(ruangan_id) ||
+      ruangan_id < 1 ||
+      !Number.isInteger(kuota) ||
       kuota < 1 ||
-      Number.isNaN(harga_per_hari) ||
+      !Number.isInteger(harga_per_hari) ||
       harga_per_hari < 0
     ) {
-      req.setFlash('danger', 'Semua kolom perangkat wajib diisi dengan data yang valid.');
+      req.setFlash(
+        'danger',
+        'Semua kolom perangkat wajib diisi dengan data yang valid (kuota & harga harus bilangan bulat, kuota minimal 1).'
+      );
       return res.redirect(`/perangkat/${id}/edit`);
     }
 

@@ -28,22 +28,39 @@
       method="POST"
       class="row g-3"
     >
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <div class="col-12 col-md-6">
         <label for="perangkat_id" class="form-label fw-semibold">Perangkat TI <span class="text-danger">*</span></label>
         <select id="perangkat_id" name="perangkat_id" class="form-select" required>
-          <option value="" data-harga="0" data-kuota="0" data-lokasi="">-- Pilih Perangkat --</option>
+          <option value="" data-harga="0" data-kuota="0" data-lokasi="" data-kondisi="">-- Pilih Perangkat --</option>
           <% perangkatList.forEach((p) => { %>
-            <% const isSelected = String(transaksi.perangkat_id) === String(p.id); %>
-            <% const isHabis = p.kuota_tersedia <= 0 && !isSelected; %>
+            <%
+              const isEditMode = mode === 'edit';
+              const tidakLayakPinjam = ['Rusak Berat', 'Dalam Perbaikan'].includes(p.kondisi);
+              const isUserBlocked = currentUser.role !== 'admin' && tidakLayakPinjam;
+              const isInitialEdit = isEditMode && String(transaksi.perangkat_id) === String(p.id);
+              const isHabis = p.kuota_tersedia <= 0 && !isInitialEdit;
+              const isDisabled = (isHabis || isUserBlocked) && !isInitialEdit;
+              const isSelected = String(transaksi.perangkat_id) === String(p.id) && !isDisabled;
+              let statusKet = 'Tersedia: ' + p.kuota_tersedia + ' unit';
+              if (isUserBlocked) {
+                statusKet = 'TIDAK LAYAK PINJAM (' + p.kondisi + ')';
+              } else if (isHabis) {
+                statusKet = 'KUOTA HABIS';
+              } else if (tidakLayakPinjam) {
+                statusKet = 'Kondisi: ' + p.kondisi + ' | Tersedia: ' + p.kuota_tersedia + ' unit';
+              }
+            %>
             <option
               value="<%= p.id %>"
               data-harga="<%= p.harga_per_hari %>"
               data-kuota="<%= p.kuota_tersedia %>"
               data-lokasi="<%= p.fakultas_nama %> - <%= p.nama_ruangan %>"
+              data-kondisi="<%= p.kondisi %>"
               <%= isSelected ? 'selected' : '' %>
-              <%= isHabis ? 'disabled' : '' %>
+              <%= isDisabled ? 'disabled' : '' %>
             >
-              <%= p.kode_aset %> - <%= p.nama_perangkat %> | <%= formatRupiah(p.harga_per_hari) %>/hari | <%= isHabis ? 'KUOTA HABIS' : 'Tersedia: ' + p.kuota_tersedia + ' unit' %>
+              <%= p.kode_aset %> - <%= p.nama_perangkat %> | <%= formatRupiah(p.harga_per_hari) %>/hari | <%= statusKet %>
             </option>
           <% }) %>
         </select>
@@ -72,6 +89,7 @@
           id="jumlah"
           name="jumlah"
           min="1"
+          step="1"
           value="<%= transaksi.jumlah || 1 %>"
           required
         />
@@ -116,6 +134,7 @@
           id="tanggal_mulai"
           name="tanggal_mulai"
           value="<%= transaksi.tanggal_mulai %>"
+          <%= currentUser.role !== 'admin' ? 'min="' + todayDate + '"' : '' %>
           required
         />
       </div>
@@ -130,6 +149,7 @@
           id="tanggal_selesai"
           name="tanggal_selesai"
           value="<%= transaksi.tanggal_selesai || '' %>"
+          <%= currentUser.role !== 'admin' ? 'min="' + todayDate + '"' : '' %>
           <%= currentUser.role === 'user' ? 'required' : '' %>
         />
       </div>
@@ -147,6 +167,23 @@
           <%= currentUser.role === 'user' ? 'required' : '' %>
         ><%= transaksi.keterangan || '' %></textarea>
       </div>
+
+      <% if (currentUser.role === 'admin') { %>
+        <div class="col-12 d-none" id="syncKondisiWrapper">
+          <div class="form-check p-3 rounded-3 border bg-light">
+            <input
+              class="form-check-input ms-0 me-2"
+              type="checkbox"
+              id="sync_kondisi"
+              name="sync_kondisi"
+              value="1"
+            />
+            <label class="form-check-label fw-medium" for="sync_kondisi" id="syncKondisiLabel">
+              Sinkronkan kondisi perangkat secara otomatis
+            </label>
+          </div>
+        </div>
+      <% } %>
 
       <!-- Ringkasan Estimasi Biaya Peminjaman Otomatis -->
       <div class="col-12" id="costSummaryWrapper">
@@ -196,8 +233,13 @@
     const perangkatEl = document.getElementById('perangkat_id');
     const jumlahEl = document.getElementById('jumlah');
     const jenisEl = document.getElementById('jenis_aktivitas');
+    const statusEl = document.getElementById('status');
     const mulaiEl = document.getElementById('tanggal_mulai');
     const selesaiEl = document.getElementById('tanggal_selesai');
+
+    const syncWrapperEl = document.getElementById('syncKondisiWrapper');
+    const syncCheckboxEl = document.getElementById('sync_kondisi');
+    const syncLabelEl = document.getElementById('syncKondisiLabel');
 
     const wrapperEl = document.getElementById('costSummaryWrapper');
     const durasiEl = document.getElementById('summaryDurasi');
@@ -205,12 +247,65 @@
     const jmlEl = document.getElementById('summaryJumlah');
     const totalEl = document.getElementById('summaryTotal');
     const lokasiEl = document.getElementById('summaryLokasi');
+    const initialPerangkatId = '<%= transaksi.perangkat_id || "" %>';
+    const isEditMode = '<%= mode %>' === 'edit';
 
     function formatRp(n) {
       return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n) || 0);
     }
 
+    function updateMaintenanceSyncAndOptions() {
+      const jenis = jenisEl ? jenisEl.value : 'Peminjaman';
+      const status = statusEl ? statusEl.value : '';
+
+      if (statusEl && perangkatEl) {
+        const consumesQuota = status === 'Berlangsung';
+        Array.from(perangkatEl.options).forEach((opt) => {
+          if (!opt.value) return;
+          const kuota = Number(opt.dataset.kuota || 0);
+          const kondisi = opt.dataset.kondisi || '';
+          const tidakLayak = kondisi === 'Rusak Berat' || kondisi === 'Dalam Perbaikan';
+          const isInitial = isEditMode && opt.value === String(initialPerangkatId);
+          if (jenis === 'Peminjaman') {
+            opt.disabled = ((consumesQuota && kuota <= 0) || (consumesQuota && tidakLayak)) && !isInitial;
+          } else {
+            opt.disabled = consumesQuota && kuota <= 0 && !isInitial;
+          }
+        });
+
+        if (perangkatEl.selectedOptions[0]?.disabled) {
+          perangkatEl.value = '';
+        }
+      }
+
+      if (!syncWrapperEl || !syncCheckboxEl || !syncLabelEl) return;
+
+      if (jenis === 'Pemeliharaan' && (status === 'Berlangsung' || status === 'Selesai')) {
+        syncWrapperEl.classList.remove('d-none');
+        syncLabelEl.textContent =
+          status === 'Berlangsung'
+            ? 'Otomatis ubah kondisi perangkat menjadi "Dalam Perbaikan"'
+            : 'Otomatis kembalikan kondisi perangkat menjadi "Baik"';
+      } else {
+        syncWrapperEl.classList.add('d-none');
+        syncCheckboxEl.checked = false;
+      }
+    }
+
     function updateCost() {
+      updateMaintenanceSyncAndOptions();
+
+      const opt = perangkatEl.selectedOptions[0];
+      const kuota = Number(opt?.dataset?.kuota || 0);
+      const status = statusEl ? statusEl.value : 'Diajukan';
+      const consumesQuota = status === 'Diajukan' || status === 'Berlangsung';
+
+      if (consumesQuota && opt && opt.value && kuota > 0) {
+        jumlahEl.max = kuota;
+      } else {
+        jumlahEl.removeAttribute('max');
+      }
+
       const jenis = jenisEl ? jenisEl.value : 'Peminjaman';
       if (jenis !== 'Peminjaman') {
         wrapperEl.classList.add('d-none');
@@ -218,16 +313,8 @@
       }
       wrapperEl.classList.remove('d-none');
 
-      const opt = perangkatEl.selectedOptions[0];
       const harga = Number(opt?.dataset?.harga || 0);
-      const kuota = Number(opt?.dataset?.kuota || 0);
       const lokasi = opt?.dataset?.lokasi || 'Fakultas terkait atau unit DTI Universitas Andalas';
-
-      if (kuota > 0) {
-        jumlahEl.max = kuota;
-      } else {
-        jumlahEl.removeAttribute('max');
-      }
 
       const jumlah = Math.max(1, Number(jumlahEl.value) || 1);
       let days = 1;
@@ -253,6 +340,7 @@
       }
     });
     if (jenisEl) jenisEl.addEventListener('change', updateCost);
+    if (statusEl) statusEl.addEventListener('change', updateCost);
     updateCost();
   })();
 </script>

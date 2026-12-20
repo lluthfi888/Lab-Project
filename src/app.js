@@ -4,7 +4,7 @@ const session = require('express-session');
 require('dotenv').config();
 
 const flashMiddleware = require('./middleware/flash');
-const { securityHeaders } = require('./middleware/security');
+const { securityHeaders, csrfProtection } = require('./middleware/security');
 const authRoutes = require('./routes/authRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const perangkatRoutes = require('./routes/perangkatRoutes');
@@ -13,6 +13,9 @@ const transaksiRoutes = require('./routes/transaksiRoutes');
 const masterRoutes = require('./routes/masterRoutes');
 
 const app = express();
+if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true') {
+  app.set('trust proxy', 1);
+}
 app.disable('x-powered-by');
 app.use(securityHeaders);
 
@@ -37,6 +40,7 @@ app.use(
 );
 
 app.use(flashMiddleware);
+app.use(csrfProtection);
 
 // Routes
 app.use('/', authRoutes);

@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 5 * 60 * 1000; // 5 menit
 
@@ -60,6 +62,49 @@ function formatSisaWaktu(ms) {
   return `${detik} detik`;
 }
 
+function csrfProtection(req, res, next) {
+  if (!req.session) {
+    return next();
+  }
+
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  }
+  res.locals.csrfToken = req.session.csrfToken;
+
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
+
+  const submitted = (req.body && req.body._csrf) || req.get('x-csrf-token') || '';
+  const submittedBuf = Buffer.from(String(submitted));
+  const sessionBuf = Buffer.from(String(req.session.csrfToken));
+
+  const isValid =
+    submittedBuf.length > 0 &&
+    submittedBuf.length === sessionBuf.length &&
+    crypto.timingSafeEqual(submittedBuf, sessionBuf);
+
+  if (!isValid) {
+    if (req.path.startsWith('/api/') || req.xhr) {
+      return res.status(403).json({
+        error: 'Token keamanan (CSRF) tidak valid. Muat ulang halaman.',
+      });
+    }
+    if (req.path === '/login') {
+      req.setFlash('danger', 'Sesi halaman login telah kedaluwarsa. Silakan coba lagi.');
+      return res.redirect('/login');
+    }
+    return res.status(403).render('errors/403', {
+      title: 'Akses Ditolak (403) - Skills',
+      message:
+        'Token keamanan (CSRF) tidak valid atau sesi telah kedaluwarsa. Silakan kembali dan muat ulang halaman.',
+    });
+  }
+
+  return next();
+}
+
 module.exports = {
   MAX_LOGIN_ATTEMPTS,
   LOCKOUT_DURATION_MS,
@@ -69,4 +114,5 @@ module.exports = {
   recordUnknownFailure,
   clearIpUnknownAttempts,
   formatSisaWaktu,
+  csrfProtection,
 };

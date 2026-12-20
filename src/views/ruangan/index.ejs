@@ -103,6 +103,7 @@
                       class="d-inline"
                       onsubmit="return confirm('Yakin ingin menghapus ruangan <%= r.nama_ruangan %>?');"
                     >
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                       <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
                         <i class="bi bi-trash"></i>
                       </button>

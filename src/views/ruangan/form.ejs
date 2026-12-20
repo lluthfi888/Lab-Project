@@ -18,6 +18,7 @@
       method="POST"
       class="row g-3"
     >
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <!-- Preview Kode Ruangan Otomatis -->
       <div class="col-12">
         <label class="form-label fw-semibold">Kode Ruangan (Otomatis oleh Sistem)</label>
@@ -229,7 +230,10 @@
       try {
         const res = await fetch(cfg.url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': '<%= csrfToken %>',
+          },
           body: JSON.stringify(payload),
         });
         const json = await res.json();

@@ -14,6 +14,10 @@
       <a href="/perangkat/<%= perangkat.id %>/edit" class="btn btn-warning">
         <i class="bi bi-pencil-square me-1"></i> Edit
       </a>
+    <% } else if (['Rusak Berat', 'Dalam Perbaikan'].includes(perangkat.kondisi)) { %>
+      <button type="button" class="btn btn-secondary" disabled title="Perangkat sedang <%= perangkat.kondisi %>">
+        Tidak Tersedia (<%= perangkat.kondisi %>)
+      </button>
     <% } else if (perangkat.kuota_tersedia > 0) { %>
       <a href="/transaksi/tambah?perangkat_id=<%= perangkat.id %>" class="btn btn-primary">
         <i class="bi bi-plus-circle me-1"></i> Ajukan Peminjaman
@@ -58,7 +62,15 @@
           </tr>
           <tr>
             <th class="text-muted ps-0">Kondisi</th>
-            <td><span class="badge bg-success"><%= perangkat.kondisi %></span></td>
+            <td>
+              <%
+                let konBadge = 'bg-success';
+                if (perangkat.kondisi === 'Rusak Ringan') konBadge = 'bg-warning text-dark';
+                else if (perangkat.kondisi === 'Dalam Perbaikan') konBadge = 'bg-info text-dark';
+                else if (perangkat.kondisi === 'Rusak Berat') konBadge = 'bg-danger';
+              %>
+              <span class="badge <%= konBadge %>"><%= perangkat.kondisi %></span>
+            </td>
           </tr>
           <tr>
             <th class="text-muted ps-0">Lokasi Ruangan</th>
@@ -124,7 +136,14 @@
                       <%= trx.jenis_aktivitas === 'Peminjaman' ? formatRupiah(trx.total_biaya) : '-' %>
                     </td>
                     <td class="pe-3">
-                      <span class="badge bg-secondary"><%= trx.status %></span>
+                      <%
+                        let stClass = 'bg-secondary';
+                        if (trx.status === 'Diajukan') stClass = 'bg-info text-dark';
+                        else if (trx.status === 'Berlangsung') stClass = 'bg-warning text-dark';
+                        else if (trx.status === 'Selesai') stClass = 'bg-success';
+                        else if (trx.status === 'Dibatalkan' || trx.status === 'Ditolak') stClass = 'bg-danger';
+                      %>
+                      <span class="badge <%= stClass %>"><%= trx.status %></span>
                     </td>
                   </tr>
                 <% }) %>

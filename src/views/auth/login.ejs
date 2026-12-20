@@ -32,6 +32,7 @@
     <% } %>
 
     <form action="/login" method="POST" id="loginForm">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <div class="mb-3">
         <label for="username" class="form-label fw-semibold small text-secondary">Username atau Email</label>
         <div class="input-group">
